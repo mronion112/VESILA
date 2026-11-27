@@ -1,6 +1,6 @@
 # VESILA — Virtual Enterprise Simulation Lab
 
-An interactive SaaS prototype for role-based work simulation. The GreenBite demo puts a student in a Business Development internship supporting a Thailand market expansion, with connected student, mentor, and organization views.
+VESILA is a bilingual (Vietnamese/English) work simulation for students who are preparing for their first internship. The GreenBite scenario takes learners through a 12-week business development internship, with practice tasks, team communication, mentor reviews, and work evidence for a career portfolio.
 
 ## Run locally
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. To create a production build:
+Create and preview a production build:
 
 ```bash
 npm run build
@@ -18,38 +18,55 @@ npm run preview
 
 ## Demo walkthrough
 
-1. Start on the landing page and choose **Launch interactive demo**.
-2. Use the role selector in the top bar to switch between Student, Mentor, Organization, and Admin.
-3. In Student view, open **My Tasks**, edit a task, save a draft, and submit it.
-4. Switch to Mentor view, open **Submission Reviews**, request a revision or approve the work, then switch back to Student to see the update.
-5. Open **My Portfolio** to see approved evidence. **Export / Print** uses the browser print dialog.
-6. To replay application, assessment, and onboarding, open **Explore programs** and apply for Business Development Intern.
-7. In Organization view, open **Customize Program** to change the program name, duration, threshold, competencies, roadmap, rubric, or culture settings.
-8. Use **+1 day**, **+3 days**, and **Reset time** to move the shared demo clock. **Reset demo** restores sample data after confirmation.
+1. Choose Vietnamese or English from the language switch. Your choice is saved in this browser.
+2. Open the workspace and follow the 12-week internship roadmap.
+3. Submit a task, switch to Mentor, and review it with the five weighted criteria.
+4. Try Team Up to choose a department role and start the AI CEO simulation.
+5. Practice an interview answer or register for a solo or team challenge.
+6. Open the portfolio to review mentor-approved work evidence.
+7. Use the role selector to explore student, mentor, and organization views.
 
-The dashboard includes pitch shortcuts for six scenarios in the brief. They update shared demo state so effects appear in the connected role views.
+## Evaluation rubric
 
-## What is simulated
+- Product quality: 35%
+- Consistency and ownership: 15%
+- Creativity: 15%
+- Professional skills: 25%
+- Growth potential: 10%
 
-- Tasks, users, submissions, mentor reviews, notifications, and program settings use demo data.
-- Changes persist in browser LocalStorage under `vesila-demo-v1`.
-- VESI AI responses and assessment scoring are clearly labeled simulations. No live AI service is connected.
-- GreenBite and its staff are fictional demo entities. The certificate is a preview, not a legal credential or real internship confirmation.
-- File attachment selection stores only the file name; this prototype does not upload file contents.
+Mentors can award a separate 5-point bonus when a learner contributes a useful improvement beyond the original brief. The final score is capped at 100.
+
+The weighted total is calculated from mentor-entered criterion scores. AI guidance and interview feedback are local simulations; a human mentor remains responsible for review and approval.
+
+## Demo data and limitations
+
+- Tasks, users, team setup, interview practice history, challenge registration, reviews, and program settings are saved to browser LocalStorage.
+- AI Mentor, AI CEO, and AI interview feedback are simulations; no live AI service is connected.
+- GreenBite and its employees are fictional. The certificate is a preview, not a real credential or internship confirmation.
+- File attachment selection stores only the file name; it does not upload file contents.
 
 ## Project structure
 
 ```text
 src/
-  components/ui.jsx          Shared UI elements
-  components/WeeklyChart.jsx Recharts cohort analytics
-  context/AppContext.jsx     Persistent demo state and business actions
-  data/seed.js               Initial GreenBite data and resources
-  services/                  Storage, AI demo, assessment, and demo-clock logic
-  pages/                     Landing, student, mentor, and organization views
-  App.jsx                    Router and role-aware workspace layout
-  main.jsx                   React entry point
-  styles.css                 Responsive design system
+  components/                Shared interface components
+  context/AppContext.jsx     Persistent demo state and actions
+  data/seed.js               Initial company, task, and rubric data
+  pages/                     Landing, workspace, and practice experiences
+  services/                  Storage, AI simulation, assessment, and demo clock
+  i18n.js                    Vietnamese/English copy
+  App.jsx                    Routes and role-aware workspace layout
+  styles.css                 Responsive interface styles
 ```
 
 The independent Android Studio project is in the sibling folder `VESILA Mobile`.
+
+## Sync the Android app bundle
+
+The Android project loads the Web app from bundled assets and works without a development server. After changing the Web app, run this from the Web project to rebuild it and replace the Android bundle:
+
+```bash
+npm run sync:mobile
+```
+
+This expects `VESILA` and `VESILA Mobile` to remain sibling folders.

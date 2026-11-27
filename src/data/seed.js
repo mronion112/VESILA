@@ -1,11 +1,12 @@
 export const initialState = {
+  schemaVersion: 2,
   role: 'Student',
-  demoTime: '2026-11-26T09:00:00.000Z',
+  demoTime: '2026-11-27T09:00:00.000Z',
   student: { name: 'Nguyễn Minh Anh', englishName: 'Minh Anh', major: 'International Business', university: 'Demo University', position: 'Business Development Intern', department: 'Business Development', mentor: 'Nguyễn Hoàng Nam', entryScore: 68, requiredScore: 40, competency: 72, progress: 45, onboardingComplete: true },
   assessment: { score: 68, passed: true, taken: true },
   tasks: [
-    { id: 'BD-201', title: 'Complete Company Onboarding', desc: 'Get familiar with GreenBite, its products, and the way our team works.', status: 'Approved', priority: 'Low', dueDays: -7, progress: 100, score: 92, competency: 'Professionalism', deliverable: 'Onboarding checklist completed.', feedback: 'Great start. You are ready to work with the team.' },
-    { id: 'BD-202', title: 'Analyze GreenBite Products', desc: 'Review the product catalog and identify the strongest value propositions for Thailand.', status: 'Approved', priority: 'Medium', dueDays: -3, progress: 100, score: 84, competency: 'Market Research', deliverable: 'Dried mango and jackfruit show the clearest fit for premium health retailers.', feedback: 'Clear product understanding. Add more customer evidence next time.' },
+    { id: 'BD-201', title: 'Complete Company Onboarding', desc: 'Get familiar with GreenBite, its products, and the way our team works.', status: 'Approved', priority: 'Low', dueDays: -7, progress: 100, score: 86, rubricTotal: 86, rubricScores: { productQuality: 88, diligence: 96, creativity: 72, professional: 88, growth: 84 }, competency: 'Professionalism', deliverable: 'Onboarding checklist completed.', feedback: 'Great start. You are ready to work with the team.' },
+    { id: 'BD-202', title: 'Analyze GreenBite Products', desc: 'Review the product catalog and identify the strongest value propositions for Thailand.', status: 'Approved', priority: 'Medium', dueDays: -3, progress: 100, score: 80, rubricTotal: 80, rubricScores: { productQuality: 84, diligence: 80, creativity: 70, professional: 82, growth: 74 }, competency: 'Market Research', deliverable: 'Dried mango and jackfruit show the clearest fit for premium health retailers.', feedback: 'Clear product understanding. Add more customer evidence next time.' },
     { id: 'BD-203', title: 'Research Thailand Market', desc: 'Assess category trends, route-to-market options, and entry considerations.', status: 'In Progress', priority: 'High', dueDays: 1, progress: 65, competency: 'Market Research', deliverable: '', feedback: '' },
     { id: 'BD-204', title: 'Identify 10 Potential B2B Partners', desc: 'Build and qualify a list of distributors and retail partners in Thailand.', status: 'Not Started', priority: 'High', dueDays: 3, progress: 0, competency: 'Lead Generation', deliverable: '', feedback: '' },
     { id: 'BD-205', title: 'Prepare Business Outreach Emails', desc: 'Draft a concise first-touch email and a follow-up for qualified partners.', status: 'Submitted', priority: 'Medium', dueDays: 2, progress: 100, competency: 'Business Communication', deliverable: 'Subject: Healthy Vietnamese snacks for your Thailand portfolio\n\nHello Khun Pim,\n\nI’m reaching out from GreenBite, a Vietnamese producer of naturally dried fruit. Our mango and jackfruit range is made for health-conscious shoppers. Would you be open to a short introduction next week? I can share our product catalog and export details.\n\nBest regards,\nMinh Anh', feedback: '', submittedAt: '2026-11-25T10:20:00.000Z' },
@@ -35,14 +36,23 @@ export const initialState = {
     { channel: 'business-development', author: 'Trần Gia Huy', initials: 'TH', text: 'I found a useful Thai FDA import guide. Added the link to our shared resources.', time: '10:05' },
     { channel: 'announcements', author: 'People & Culture', initials: 'PC', text: 'Friday team sync is at 3:00 PM ICT. Bring one learning and one open question.', time: 'Yesterday' }
   ],
-  customization: { program: 'GreenBite – Thailand Market Expansion', duration: 4, threshold: 40, competencies: ['Market Research', 'Lead Generation', 'Business Communication', 'Business Process'], company: 'GreenBite', rubric: 'Standard BD rubric', position: 'Business Development Intern', department: 'Business Development', jobDescription: 'Support market expansion through research, partner qualification, and clear business recommendations.', welcomeMessage: 'Welcome to GreenBite. We’re excited to have you on the team. Ask questions early, share your thinking, and treat every deliverable as a chance to learn.', values: 'Customer first · Be curious · Own the outcome · Work as one team', workingAgreements: 'Share progress before deadlines. Flag blockers early. Keep external communication professional. Have your mentor review outbound messages.', mentorName: 'Nguyễn Hoàng Nam', mentorContact: 'mentor@greenbite.demo', rubricWeights: [20,20,15,15,10,10,10], roadmapTitles: ['Company & Market Understanding','Market Research & Lead Generation','Business Communication','Business Proposal & Reporting'] },
+  customization: { program: 'GreenBite – Thailand Market Expansion', duration: 12, threshold: 40, competencies: ['Market Research', 'Lead Generation', 'Business Communication', 'Business Process'], company: 'GreenBite', rubric: 'Standard BD rubric', position: 'Business Development Intern', department: 'Business Development', jobDescription: 'Support market expansion through research, partner qualification, and clear business recommendations.', welcomeMessage: 'Welcome to GreenBite. We’re excited to have you on the team. Ask questions early, share your thinking, and treat every deliverable as a chance to learn.', values: 'Customer first · Be curious · Own the outcome · Work as one team', workingAgreements: 'Share progress before deadlines. Flag blockers early. Keep external communication professional. Have your mentor review outbound messages.', mentorName: 'Nguyễn Hoàng Nam', mentorContact: 'mentor@greenbite.demo', rubricWeights: [35,15,15,25,10], roadmapTitles: ['Company onboarding & products','Define the market question','Customer & market research','Qualify target partners','Cross-functional collaboration','Partner outreach','Business conversations','Shape the pilot','Build the business proposal','Review & improve','Prepare the handover','Final presentation & portfolio'] },
   assistantMessages: [],
-  scenarioResponses: {}
+  scenarioResponses: {},
+  experiences: { teamJoined: false, teamRole: 'Marketing', teamName: 'GreenBite Launch Crew', challengeJoined: '', interviewHistory: [] }
 }
 
 export const competencies = [
   { name: 'Market Research', value: 76 }, { name: 'Lead Generation', value: 63 }, { name: 'Business Communication', value: 78 },
   { name: 'Business Process', value: 70 }, { name: 'Data Accuracy', value: 74 }, { name: 'Presentation', value: 66 }, { name: 'Professionalism', value: 82 }
+]
+
+export const evaluationRubric = [
+  { key: 'productQuality', name: 'Product quality', vi: 'Chất lượng sản phẩm', weight: 35 },
+  { key: 'diligence', name: 'Consistency & ownership', vi: 'Chuyên cần & chủ động', weight: 15 },
+  { key: 'creativity', name: 'Creativity', vi: 'Sáng tạo', weight: 15 },
+  { key: 'professional', name: 'Professional skills', vi: 'Kỹ năng chuyên môn', weight: 25 },
+  { key: 'growth', name: 'Growth potential', vi: 'Tiềm năng phát triển', weight: 10 }
 ]
 
 export const knowledgeDocs = [

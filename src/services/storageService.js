@@ -4,7 +4,40 @@ const copy = value => JSON.parse(JSON.stringify(value))
 export function loadDemoState(initialState) {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? { ...copy(initialState), ...JSON.parse(saved) } : copy(initialState)
+    if (!saved) return copy(initialState)
+    const parsed = JSON.parse(saved)
+    const customization = { ...initialState.customization, ...(parsed.customization || {}) }
+    // Existing demo saves used a four-week sample. Upgrade that sample to the requested 12-week program.
+    if (!parsed.schemaVersion && customization.program === initialState.customization.program && Number(customization.duration) === 4) {
+      customization.duration = 12
+      customization.roadmapTitles = initialState.customization.roadmapTitles
+      customization.rubricWeights = initialState.customization.rubricWeights
+    }
+    const savedTasks = Array.isArray(parsed.tasks) ? parsed.tasks : []
+    const initialTaskIds = new Set(initialState.tasks.map(task => task.id))
+    const tasks = [
+      ...initialState.tasks.map(initialTask => {
+        const savedTask = savedTasks.find(task => task.id === initialTask.id)
+        if (!savedTask) return copy(initialTask)
+        return {
+          ...copy(initialTask),
+          ...savedTask,
+          rubricScores: savedTask.rubricScores || initialTask.rubricScores,
+          ...(initialTask.rubricScores && !savedTask.rubricScores
+            ? { score: initialTask.score, rubricTotal: initialTask.rubricTotal }
+            : {})
+        }
+      }),
+      ...savedTasks.filter(task => !initialTaskIds.has(task.id))
+    ]
+    return {
+      ...copy(initialState),
+      ...parsed,
+      tasks,
+      schemaVersion: 2,
+      customization,
+      experiences: { ...initialState.experiences, ...(parsed.experiences || {}) }
+    }
   } catch {
     return copy(initialState)
   }

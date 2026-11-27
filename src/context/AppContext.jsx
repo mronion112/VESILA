@@ -1,21 +1,33 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { initialState } from '../data/seed.js'
+import { evaluationRubric, initialState } from '../data/seed.js'
 import { loadDemoState, saveDemoState } from '../services/storageService.js'
 import { getAssistantReply } from '../services/aiMockService.js'
 import { advanceDemoClock } from '../services/demoClockService.js'
 import { evaluateAssessment } from '../services/assessmentService.js'
+import { translate } from '../i18n.js'
 
 const AppContext = createContext(null)
 const copy = (value) => JSON.parse(JSON.stringify(value))
 
-export function AppProvider({ children }) {1
+export function AppProvider({ children }) {
   const [state, setState] = useState(() => loadDemoState(initialState))
   const [toast, setToast] = useState('')
+  const [language, setLanguageState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vesila-language')
+      if (saved === 'vi' || saved === 'en') return saved
+      return navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en'
+    } catch { return 'vi' }
+  })
   useEffect(() => { saveDemoState(state) }, [state])
+  useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3000); return () => clearTimeout(id) }, [toast])
 
   const notify = (title, body = 'Your demo workspace has been updated.') => setState(s => ({ ...s, notifications: [{ id: Date.now(), title, body, time: 'Just now', unread: true }, ...s.notifications] }))
   const setRole = role => setState(s => ({ ...s, role }))
+  const setLanguage = value => setLanguageState(value === 'vi' ? 'vi' : 'en')
+  const t = (english, vietnamese) => translate(english, vietnamese, language)
+  const updateExperiences = changes => setState(s => ({ ...s, experiences: { ...(s.experiences || {}), ...changes } }))
   const updateTask = (id, changes) => setState(s => ({ ...s, tasks: s.tasks.map(t => t.id === id ? { ...t, ...changes } : t) }))
   const updateStudent = changes => setState(s => ({ ...s, student: { ...s.student, ...changes } }))
   const addTask = task => { setState(s => ({ ...s, tasks: [{ ...task, id: `BD-${208 + s.tasks.length}`, status: 'Not Started', priority: task.priority || 'Medium', dueDays: Number(task.dueDays || 7), progress: 0, competency: task.competency || 'Business Process', deliverable: '', feedback: '' }, ...s.tasks] })); notify('New task assigned', `${task.title} is ready in your workspace.`); setToast('Task created and assigned') }
@@ -27,11 +39,15 @@ export function AppProvider({ children }) {1
     addActivity(`${task?.title || 'Assignment'} submitted`, 'Added to mentor review queue', 'send')
     setToast('Assignment submitted to your mentor')
   }
-  const mentorReview = (id, decision, feedback, score) => {
+  const mentorReview = (id, decision, feedback, score, rubricScores, creativityBonus = false) => {
     const task = state.tasks.find(t => t.id === id)
     const approved = decision === 'Approved'
-    updateTask(id, { status: approved ? 'Approved' : 'Revision Required', feedback, score: approved ? Number(score || 82) : task?.score, progress: 100 })
-    const reviewedScore = Number(score || 82)
+    const ratings = rubricScores || task?.rubricScores || Object.fromEntries(evaluationRubric.map(item => [item.key, Number(score || 82)]))
+    const baseScore = rubricScores
+      ? Math.round(evaluationRubric.reduce((sum, item) => sum + Number(ratings[item.key] || 0) * item.weight, 0) / 100)
+      : Number(score || task?.score || 82)
+    const reviewedScore = Math.min(100, baseScore + (creativityBonus ? 5 : 0))
+    updateTask(id, { status: approved ? 'Approved' : 'Revision Required', feedback, score: approved ? reviewedScore : task?.score, rubricTotal: baseScore, rubricScores: ratings, creativityBonus, progress: 100 })
     setState(s => ({ ...s, student: { ...s.student, competency: approved ? Math.round((s.student.competency + reviewedScore) / 2) : s.student.competency, progress: approved ? Math.min(100, s.student.progress + 8) : s.student.progress }, users: s.users.map(u => u.name === s.student.name && approved ? { ...u, score: Math.round((u.score + reviewedScore) / 2), progress: Math.min(100, u.progress + 8) } : u) }))
     notify(approved ? 'Assignment approved' : 'Revision requested', `${task?.title || 'Your assignment'}: ${feedback || (approved ? 'Nice work.' : 'Please revise and resubmit.')}`)
     addActivity(approved ? `${task?.title} approved` : `Revision requested: ${task?.title}`, feedback || 'Mentor review complete', approved ? 'check' : 'message')
@@ -48,10 +64,20 @@ export function AppProvider({ children }) {1
   const startApplication = () => { setState(s => ({ ...s, assessment: { score: 0, passed: false, taken: false }, student: { ...s.student, onboardingComplete: false, entryScore: 0 } })); setToast('Application started · complete the entry assessment') }
   const completeOnboarding = () => { setState(s => ({ ...s, student: { ...s.student, onboardingComplete: true } })); setToast('Welcome to the GreenBite workspace') }
   const addMessage = (channel, text, author = 'Nguyễn Minh Anh') => setState(s => ({ ...s, messages: [...s.messages, { channel, author, initials: author.split(' ').slice(-2).map(x => x[0]).join(''), text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }))
-  const sendAssistant = prompt => {
-    const answer = getAssistantReply(prompt)
+  const sendAssistant = (prompt, language = 'en', taskId) => {
+    const nextTask = state.tasks.find(task => task.id === taskId) || state.tasks.find(task => task.status === 'In Progress') || state.tasks.find(task => !['Approved', 'Submitted'].includes(task.status))
+    const answer = getAssistantReply(prompt, language, {
+      taskTitle: nextTask?.title,
+      taskId: nextTask?.id,
+      taskDescription: nextTask?.desc,
+      taskStatus: nextTask?.status,
+      dueDays: nextTask ? nextTask.dueDays - (state.demoOffset || 0) : null,
+      progress: state.student.progress,
+      competency: state.student.competency
+    })
     setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'user', text: prompt }, { role: 'assistant', text: answer }] }))
   }
+  const clearAssistant = () => setState(s => ({ ...s, assistantMessages: [] }))
   const saveCustomization = values => { setState(s => ({ ...s, customization: { ...s.customization, ...values }, student: { ...s.student, requiredScore: values.threshold ?? s.student.requiredScore } })); setToast('Program settings saved') }
   const saveScenario = (id, response) => { setState(s => ({ ...s, scenarioResponses: { ...(s.scenarioResponses || {}), [id]: response } })); setToast('Scenario response saved to your workspace') }
   const markNotificationsRead = () => setState(s => ({ ...s, notifications: s.notifications.map(n => ({ ...n, unread: false })) }))
@@ -65,7 +91,7 @@ export function AppProvider({ children }) {1
     else if (scenario === 'fail') setAssessment(32, false)
     else if (scenario === 'complete') { setState(s => ({ ...s, tasks: s.tasks.map(t => ['BD-203', 'BD-204', 'BD-205', 'BD-206', 'BD-207'].includes(t.id) ? { ...t, status: 'Approved', progress: 100, score: 90, deliverable: t.deliverable || 'Completed as part of the internship completion scenario.' } : t), student: { ...s.student, progress: 100, competency: 88 } })); setToast('Internship completion scenario activated') }
   }
-  const value = useMemo(() => ({ state, toast, setRole, updateTask, updateStudent, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast])
+  const value = useMemo(() => ({ state, toast, language, setLanguage, t, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language])
   return <AppContext.Provider value={value}>{children}{toast && <div className="toast" role="status">{toast}</div>}</AppContext.Provider>
 }
 
