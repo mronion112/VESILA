@@ -12,6 +12,23 @@ function sendJson(res, status, payload) {
 }
 
 function readJson(req, limit = 48_000) {
+  // Vercel's Node.js functions may provide an already parsed request body.
+  if (req.body !== undefined) {
+    try {
+      const parsedBody = typeof req.body === 'string'
+        ? req.body
+        : typeof Buffer !== 'undefined' && Buffer.isBuffer(req.body)
+          ? req.body.toString('utf8')
+          : req.body
+      if (typeof parsedBody === 'object' && parsedBody !== null) return Promise.resolve(parsedBody)
+      if (typeof parsedBody !== 'string') return Promise.resolve({})
+      if (parsedBody.length > limit) return Promise.reject(Object.assign(new Error('Request is too large.'), { status: 413 }))
+      return Promise.resolve(JSON.parse(parsedBody || '{}'))
+    } catch (error) {
+      return Promise.reject(Object.assign(new Error(error.status === 413 ? error.message : 'Invalid JSON body.'), { status: error.status || 400 }))
+    }
+  }
+
   return new Promise((resolve, reject) => {
     let raw = ''
     req.setEncoding('utf8')
@@ -65,6 +82,7 @@ export function createMentorHandler({ apiKeys = [], model = 'gemini-3.1-flash-li
     let body
     try { body = await readJson(req) }
     catch (error) { return sendJson(res, error.status || 400, { error: error.message || 'Invalid request.' }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { error: 'The request body must be a JSON object.' })
 
     const message = String(body.message || '').trim().slice(0, 6000)
     if (!message) return sendJson(res, 400, { error: 'Write a message for your mentor.' })
