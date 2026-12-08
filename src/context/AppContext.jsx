@@ -37,7 +37,15 @@ export function AppProvider({ children }) {
   const setRole = role => setState(s => ({ ...s, role }))
   const setLanguage = value => setLanguageState(value === 'vi' ? 'vi' : 'en')
   const t = (english, vietnamese) => translate(english, vietnamese, language)
-  const isPremium = Boolean(state.premium?.active && (!state.premium.expiresAt || new Date(state.premium.expiresAt).getTime() > Date.now()))
+  const planRank = { discovery: 0, starter: 1, professional: 2, advanced: 3 }
+  const premiumValid = Boolean(state.premium?.active && (!state.premium.expiresAt || new Date(state.premium.expiresAt).getTime() > Date.now()))
+  const activePlanId = state.premium?.planId || 'discovery'
+  const isPremium = premiumValid && (planRank[activePlanId] || 0) >= 1
+  const hasPremiumAccess = featureId => {
+    if (!premiumValid) return false
+    const requiredRank = featureId === 'challenges' ? 3 : ['enterprise', 'inbox', 'events', 'team-up', 'interview', 'comms', 'scenarios', 'career-pdf', 'pdf-export', 'portfolio-share'].includes(featureId) ? 2 : 1
+    return (planRank[activePlanId] || 0) >= requiredRank
+  }
   const updateExperiences = changes => setState(s => ({ ...s, experiences: { ...(s.experiences || {}), ...changes } }))
   const updateTask = (id, changes) => setState(s => ({ ...s, tasks: s.tasks.map(t => t.id === id ? { ...t, ...changes } : t) }))
   const updateStudent = changes => setState(s => ({ ...s, student: { ...s.student, ...changes } }))
@@ -121,7 +129,7 @@ export function AppProvider({ children }) {
     if (!plan) return
     const purchasedAt = new Date()
     const expiresAt = new Date(purchasedAt)
-    expiresAt.setMonth(expiresAt.getMonth() + plan.months)
+    expiresAt.setDate(expiresAt.getDate() + plan.durationDays)
     const transaction = { id: `DEMO-${Date.now()}`, planId, amountVnd: plan.priceVnd, status: 'simulated', purchasedAt: purchasedAt.toISOString(), expiresAt: expiresAt.toISOString() }
     setState(s => ({ ...s, premium: { ...s.premium, active: true, planId, purchasedAt: transaction.purchasedAt, expiresAt: transaction.expiresAt, history: [transaction, ...(s.premium?.history || [])] } }))
     setToast(language === 'vi' ? 'Đã kích hoạt Premium mô phỏng' : 'Demo Premium activated')
@@ -143,7 +151,7 @@ export function AppProvider({ children }) {
     else if (scenario === 'fail') setAssessment(32, false)
     else if (scenario === 'complete') { setState(s => ({ ...s, tasks: s.tasks.map(t => ['BD-203', 'BD-204', 'BD-205', 'BD-206', 'BD-207'].includes(t.id) ? { ...t, status: 'Approved', progress: 100, score: 90, deliverable: t.deliverable || 'Completed as part of the internship completion scenario.' } : t), student: { ...s.student, progress: 100, competency: 88 } })); setToast('Internship completion scenario activated') }
   }
-  const value = useMemo(() => ({ state, toast, language, setLanguage, t, mentorService, isPremium, activatePremium, cancelPremium, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language, mentorService, isPremium])
+  const value = useMemo(() => ({ state, toast, language, setLanguage, t, mentorService, isPremium, hasPremiumAccess, activatePremium, cancelPremium, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language, mentorService, isPremium, hasPremiumAccess])
   return <AppContext.Provider value={value}>{children}{toast && <div className="toast" role="status">{toast}</div>}</AppContext.Provider>
 }
 

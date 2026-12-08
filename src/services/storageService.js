@@ -7,9 +7,9 @@ export function loadDemoState(initialState) {
     if (!saved) return copy(initialState)
     const parsed = JSON.parse(saved)
     const customization = { ...initialState.customization, ...(parsed.customization || {}) }
-    // Existing demo saves used a four-week sample. Upgrade that sample to the requested 12-week program.
-    if (!parsed.schemaVersion && customization.program === initialState.customization.program && Number(customization.duration) === 4) {
-      customization.duration = 12
+    // Move older demo data onto the current four-week internship plan.
+    if (((Number(parsed.schemaVersion) || 0) < 4 || Number(customization.duration) === 12) && customization.program === initialState.customization.program) {
+      customization.duration = 4
       customization.roadmapTitles = initialState.customization.roadmapTitles
       customization.rubricWeights = initialState.customization.rubricWeights
     }
@@ -30,13 +30,16 @@ export function loadDemoState(initialState) {
       }),
       ...savedTasks.filter(task => !initialTaskIds.has(task.id))
     ]
+    const savedPremium = { ...initialState.premium, ...(parsed.premium || {}) }
+    if (savedPremium.planId === 'monthly') savedPremium.planId = 'starter'
+    if (savedPremium.planId === 'quarterly') savedPremium.planId = 'professional'
     return {
       ...copy(initialState),
       ...parsed,
       tasks,
-      schemaVersion: 3,
+      schemaVersion: 4,
       customization,
-      premium: { ...initialState.premium, ...(parsed.premium || {}) },
+      premium: savedPremium,
       experiences: { ...initialState.experiences, ...(parsed.experiences || {}) }
     }
   } catch {

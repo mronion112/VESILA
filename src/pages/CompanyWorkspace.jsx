@@ -15,11 +15,11 @@ import { Avatar, Badge, Progress, SectionHeading } from '../components/ui.jsx'
 const tabs = [
   { id: 'overview', en: 'Company Overview', vi: 'Tổng quan doanh nghiệp', icon: Building2 },
   { id: 'department', en: 'My Department', vi: 'Phòng ban của tôi', icon: BriefcaseBusiness },
-  { id: 'inbox', en: 'Inbox', vi: 'Hộp thư', icon: Inbox, premium: true },
+  { id: 'inbox', en: 'Inbox', vi: 'Hộp thư', icon: Inbox, premium: 'inbox' },
   { id: 'assignments', en: 'Assignments', vi: 'Nhiệm vụ', icon: CheckCircle2 },
   { id: 'drive', en: 'Company Drive', vi: 'Tài liệu doanh nghiệp', icon: Folder },
   { id: 'directory', en: 'Team Directory', vi: 'Danh bạ nhân sự', icon: Users },
-  { id: 'events', en: 'Business Events', vi: 'Tình huống kinh doanh', icon: Activity, premium: true },
+  { id: 'events', en: 'Business Events', vi: 'Tình huống kinh doanh', icon: Activity, premium: 'events' },
   { id: 'performance', en: 'Performance', vi: 'Đánh giá năng lực', icon: BarChart3 }
 ]
 
@@ -67,7 +67,7 @@ function Metric({ icon: Icon, label, value, note, tone = '' }) {
 }
 
 export default function CompanyWorkspacePage() {
-  const { state, language, isPremium, updateExperiences, notify, addActivity, setToast } = useApp()
+  const { state, language, hasPremiumAccess, updateExperiences, notify, addActivity, setToast } = useApp()
   const navigate = useNavigate()
   const vi = language === 'vi'
   const copy = (en, vn) => vi ? vn : en
@@ -96,7 +96,7 @@ export default function CompanyWorkspacePage() {
   const savedEvent = activeEvent ? savedResponses[activeEvent.id] : null
 
   function openTab(tab) {
-    if (tab.premium && !isPremium) {
+    if (tab.premium && !hasPremiumAccess(tab.premium)) {
       navigate(`/app/premium?feature=${tab.id}`)
       return
     }
@@ -138,14 +138,14 @@ export default function CompanyWorkspacePage() {
   const title = tabs.find(item => item.id === active)
   return <div className="company-workspace-page">
     <div className="cw-heading"><div><div className="cw-breadcrumb"><Building2 size={14}/>{copy('VIRTUAL ENTERPRISE', 'DOANH NGHIỆP ẢO')}<ChevronRight size={13}/><span>{vi ? title.vi : title.en}</span></div><h1>{active === 'assignments' ? copy('You are interning at GREENBITE', 'Bạn đang thực tập tại Doanh nghiệp GREENBITE') : <>{copy('Company Workspace', 'Không gian doanh nghiệp')} <span>·</span> GreenBite</>}</h1><p>{active === 'assignments' ? copy('Every task helps turn practice into real experience.', 'Từng nhiệm vụ nhỏ tạo nên kinh nghiệm lớn.') : copy('A simulated company workspace for learning how teams communicate, deliver, and make business decisions.', 'Môi trường doanh nghiệp mô phỏng để thực hành giao tiếp, bàn giao và ra quyết định kinh doanh.')}</p></div><div className="cw-heading-actions"><span className="cw-live"><i/>{copy('ACTIVE SIMULATION', 'ĐANG MÔ PHỎNG')}</span><span className="cw-company-avatar">G</span></div></div>
-    {active !== 'assignments' && (<div className="cw-company-banner"><div className="cw-company-mark">G</div><div className="cw-company-info"><small>{copy('FOOD & BEVERAGE · VIETNAM → THAILAND', 'THỰC PHẨM & ĐỒ UỐNG · VIỆT NAM → THÁI LAN')}</small><b>GreenBite</b><span>{copy('Naturally dried tropical fruit · Thailand market expansion', 'Trái cây nhiệt đới sấy tự nhiên · Mở rộng thị trường Thái Lan')}</span></div><div className="cw-banner-status"><span><Users size={14}/>{copy('5 departments', '5 phòng ban')}</span><span><BriefcaseBusiness size={14}/>{copy('12-week internship', 'Thực tập 12 tuần')}</span></div></div>)}
-    <nav className="cw-nav" aria-label={copy('Company workspace sections', 'Các mục không gian doanh nghiệp')}>{tabs.map(({ id, en, vi: vn, icon: Icon, premium }) => <button key={id} className={active === id ? 'active' : ''} onClick={() => openTab({ id, premium })}><Icon size={15}/><span>{vi ? vn : en}</span>{premium && !isPremium && <LockKeyhole size={11} className="cw-tab-lock"/>}{id === 'inbox' && allMail.filter(mail => mail.unread).length > 0 && <i className="cw-unread-count">{allMail.filter(mail => mail.unread).length}</i>}</button>)}</nav>
+    {active !== 'assignments' && (<div className="cw-company-banner"><div className="cw-company-mark">G</div><div className="cw-company-info"><small>{copy('FOOD & BEVERAGE · VIETNAM → THAILAND', 'THỰC PHẨM & ĐỒ UỐNG · VIỆT NAM → THÁI LAN')}</small><b>GreenBite</b><span>{copy('Naturally dried tropical fruit · Thailand market expansion', 'Trái cây nhiệt đới sấy tự nhiên · Mở rộng thị trường Thái Lan')}</span></div><div className="cw-banner-status"><span><Users size={14}/>{copy('5 departments', '5 phòng ban')}</span><span><BriefcaseBusiness size={14}/>{copy('4-week internship', 'Thực tập 4 tuần')}</span></div></div>)}
+    <nav className="cw-nav" aria-label={copy('Company workspace sections', 'Các mục không gian doanh nghiệp')}>{tabs.map(({ id, en, vi: vn, icon: Icon, premium }) => <button key={id} className={active === id ? 'active' : ''} onClick={() => openTab({ id, premium })}><Icon size={17}/><span>{vi ? vn : en}</span>{premium && !hasPremiumAccess(premium) && <LockKeyhole size={12} className="cw-tab-lock"/>}{id === 'inbox' && allMail.filter(mail => mail.unread).length > 0 && <i className="cw-unread-count">{allMail.filter(mail => mail.unread).length}</i>}</button>)}</nav>
 
     {active === 'overview' && <CompanyOverview state={state} tasks={tasks} copy={copy} vi={vi} onSelect={setActive}/>}
     {active === 'department' && <DepartmentView state={state} tasks={tasks} dept={myDept} manager={myManager} copy={copy} vi={vi}/>}
     {active === 'assignments' && <AssignmentsView tasks={tasks} activeTasks={activeTasks} doneTasks={doneTasks} copy={copy} vi={vi}/>}
     {active === 'drive' && <DriveView query={query} setQuery={setQuery} docs={driveDocs} onOpen={setDocument} copy={copy} vi={vi}/>}
-    {active === 'directory' && <DirectoryView users={state.users || []} query={query} setQuery={setQuery} department={departmentFilter} setDepartment={setDepartmentFilter} onContact={email => { if (!isPremium) navigate('/app/premium?feature=inbox'); else { setActive('inbox'); setDraft({ to: email, subject: '', body: '' }); setCompose(true) } }} copy={copy} vi={vi}/>}
+    {active === 'directory' && <DirectoryView users={state.users || []} query={query} setQuery={setQuery} department={departmentFilter} setDepartment={setDepartmentFilter} onContact={email => { if (!hasPremiumAccess('inbox')) navigate('/app/premium?feature=inbox'); else { setActive('inbox'); setDraft({ to: email, subject: '', body: '' }); setCompose(true) } }} copy={copy} vi={vi}/>}
     {active === 'inbox' && <InboxView mail={allMail.filter(item => mailFilter === 'All' || item.category === mailFilter)} selected={selectedMailData} filter={mailFilter} setFilter={setMailFilter} onSelect={openMail} onCompose={() => setCompose(true)} onReply={beginReply} copy={copy} vi={vi}/>}
     {active === 'events' && <BusinessEventsView events={eventScenarios} selected={activeEvent} response={eventResponse} setResponse={setEventResponse} saved={savedEvent} onSelect={item => { setSelectedEvent(item.id); setEventResponse(savedResponses[item.id]?.text || '') }} onSubmit={respondToEvent} copy={copy} vi={vi}/>}
     {active === 'performance' && <PerformanceView tasks={tasks} copy={copy} vi={vi}/>}
@@ -205,7 +205,7 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
         </section>}
         <section className="cw-task-board cw-panel">
           <div className="cw-task-filter-tabs">{[['all',copy('ALL','TẤT CẢ'),String(tasks.length).padStart(2,'0')],['todo',copy('TO DO','CẦN LÀM'),String(tasks.filter(task=>['Not Started','Overdue'].includes(task.status)).length).padStart(2,'0')],['progress',copy('IN PROGRESS','ĐANG THỰC HIỆN'),String(tasks.filter(task=>['In Progress','Revision Required'].includes(task.status)).length).padStart(2,'0')],['done',copy('SUBMITTED','ĐÃ NỘP'),String(doneTasks.length+tasks.filter(task=>task.status==='Submitted').length).padStart(2,'0')]].map(([id,label,count])=><button key={id} className={filter===id?'active':''} onClick={()=>setFilter(id)}>{label} · {count}</button>)}</div>
-          <div className="cw-task-board-head"><b>{copy('ASSIGNMENTS IN GREENBITE','NHIỆM VỤ TRONG DỰ ÁN GREENBITE')}</b><small>{copy('12-week internship · Business Development Intern','Thực tập 12 tuần · Phát triển Kinh doanh')}</small></div>
+          <div className="cw-task-board-head"><b>{copy('ASSIGNMENTS IN GREENBITE','NHIỆM VỤ TRONG DỰ ÁN GREENBITE')}</b><small>{copy('4-week internship · Business Development Intern','Thực tập 4 tuần · Phát triển Kinh doanh')}</small></div>
           <div className="cw-assignment-list">{visible.map((task,index)=><button type="button" key={task.id} onClick={()=>setSelectedId(task.id)} className={'cw-assignment-card ' + (selectedId===task.id?'selected':'')}><span className={'cw-task-icon ' + (task.status==='Approved'?'done':'')}>{task.status==='Approved'?<Check size={15}/>:String(index+1).padStart(2,'0')}</span><div className="cw-task-main"><b>{t(task.title)}</b><p>{t(task.desc)}</p><div className="cw-task-progress"><Progress value={task.progress}/><span>{task.progress}%</span></div></div><div className="cw-task-status"><small>◷ {String(task.dueDays).padStart(2,'0')}/12</small><Badge tone={task.status==='Approved'?'approved':task.status==='In Progress'?'in-progress':'neutral'}>{displayStatus(task.status)}</Badge></div></button>)}</div>
         </section>
       </div>

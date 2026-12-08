@@ -7,17 +7,9 @@ import { Badge, PageTitle, Progress, SectionHeading } from '../components/ui.jsx
 
 const roadmap = [
   { week: 1, en: 'Join the company', vi: 'Gia nhập doanh nghiệp', work: ['Onboarding & team agreements', 'Product and value proposition review'], outputs: ['Personal learning goals', 'Company and product brief'], task: 'BD-201' },
-  { week: 2, en: 'Understand the market', vi: 'Tìm hiểu thị trường', work: ['Define the business question', 'Collect and cite market evidence'], outputs: ['Research plan', 'Source log'], task: 'BD-203' },
-  { week: 3, en: 'Map customer needs', vi: 'Phân tích nhu cầu khách hàng', work: ['Build customer profiles', 'Compare route-to-market options'], outputs: ['Customer insight map', 'Market opportunity brief'], task: 'BD-203' },
-  { week: 4, en: 'Find the right partners', vi: 'Tìm đối tác phù hợp', work: ['Set partner qualification criteria', 'Build a verified prospect list'], outputs: ['10 qualified B2B prospects', 'Partner scorecard'], task: 'BD-204' },
-  { week: 5, en: 'Collaborate across teams', vi: 'Phối hợp liên phòng ban', work: ['Run a cross-functional check-in', 'Capture decisions and owners'], outputs: ['Meeting notes', 'Action tracker'], task: 'BD-204' },
-  { week: 6, en: 'Practice professional outreach', vi: 'Thực hành tiếp cận chuyên nghiệp', work: ['Write a concise first-touch email', 'Plan a thoughtful follow-up'], outputs: ['Email sequence', 'Mentor-reviewed message'], task: 'BD-205' },
-  { week: 7, en: 'Handle business conversations', vi: 'Thực hành trao đổi kinh doanh', work: ['Respond to partner questions', 'Document needs and objections'], outputs: ['Conversation brief', 'Next-step recommendation'], task: 'BD-205' },
-  { week: 8, en: 'Shape the pilot', vi: 'Thiết kế chương trình thử nghiệm', work: ['Compare pilot scenarios', 'Estimate volumes and assumptions'], outputs: ['Pilot options', 'Assumption register'], task: 'BD-206' },
-  { week: 9, en: 'Build the business case', vi: 'Xây dựng đề xuất kinh doanh', work: ['Connect evidence to a recommendation', 'Define success measures'], outputs: ['Business proposal', 'Pilot scorecard'], task: 'BD-206' },
-  { week: 10, en: 'Test and improve', vi: 'Thử nghiệm và cải tiến', work: ['Review mentor feedback', 'Improve one part of the solution'], outputs: ['Revision log', 'Improved deliverable'], task: 'BD-206' },
-  { week: 11, en: 'Prepare the handover', vi: 'Chuẩn bị bàn giao', work: ['Organize files and decisions', 'Write a clear status report'], outputs: ['Handover pack', 'Progress report'], task: 'BD-207' },
-  { week: 12, en: 'Present your work', vi: 'Trình bày kết quả', work: ['Present recommendation and evidence', 'Reflect on growth and next steps'], outputs: ['Final presentation', 'Portfolio-ready evidence'], task: 'BD-207' }
+  { week: 2, en: 'Research customers and the market', vi: 'Nghiên cứu khách hàng và thị trường', work: ['Define the business question', 'Collect and cite market evidence'], outputs: ['Customer insight map', 'Market opportunity brief'], task: 'BD-203' },
+  { week: 3, en: 'Qualify partners and collaborate', vi: 'Đánh giá đối tác và phối hợp nhóm', work: ['Set partner qualification criteria', 'Write a professional outreach and share progress'], outputs: ['10 qualified B2B prospects', 'Email draft and action tracker'], task: 'BD-204' },
+  { week: 4, en: 'Present the proposal and hand over', vi: 'Trình bày đề xuất và bàn giao', work: ['Connect evidence to a recommendation', 'Apply feedback and prepare a clear handover'], outputs: ['Business proposal', 'Final presentation and portfolio evidence'], task: 'BD-207' }
 ]
 
 const rubric = [
@@ -70,7 +62,8 @@ const roadmapTextVi = {
 
 export function InternshipRoadmapPage() {
   const { state, language, t } = useApp()
-  const completeWeeks = Math.floor((state.student.progress / 100) * 12)
+  const programDuration = Number(state.customization?.duration) || 4
+  const completeWeeks = Math.floor((state.student.progress / 100) * programDuration)
   const approved = state.tasks.filter(task => task.status === 'Approved').length
   const ratedTasks = state.tasks.filter(task => task.status === 'Approved' && task.rubricScores)
   const rubricAverages = Object.fromEntries(rubric.map(item => [item.en, ratedTasks.length ? Math.round(ratedTasks.reduce((sum, task) => sum + Number(task.rubricScores?.[({ 'Product quality':'productQuality','Consistency & ownership':'diligence','Creativity':'creativity','Professional skills':'professional','Growth potential':'growth' }[item.en])] || 0), 0) / ratedTasks.length) : 0]))
@@ -78,15 +71,16 @@ export function InternshipRoadmapPage() {
   const bonusAverage = ratedTasks.length ? Math.round(ratedTasks.reduce((sum, task) => sum + (task.creativityBonus ? 5 : 0), 0) / ratedTasks.length) : 0
   const totalRubricAverage = Math.min(100, baseRubricAverage + bonusAverage)
   return <div className="experience-page roadmap-page">
-    <PageTitle eyebrow={t('3-MONTH INTERNSHIP', 'THỰC TẬP 3 THÁNG')} title={t('A 12-week path from onboarding to handover.', 'Lộ trình 12 tuần từ hội nhập đến bàn giao.')} description={t('Every phase ends with work you can explain, improve, and add to your career portfolio.', 'Mỗi giai đoạn tạo ra sản phẩm bạn có thể trình bày, cải tiến và đưa vào hồ sơ nghề nghiệp.')} action={<Badge tone="in-progress">{t('12 WEEKS', '12 TUẦN')}</Badge>} />
-    <div className="roadmap-summary panel"><div className="roadmap-summary-main"><span className="experience-icon blue"><Compass size={19}/></span><div><small>{t('YOUR CURRENT MILESTONE', 'CỘT MỐC HIỆN TẠI')}</small><b>{completeWeeks >= 12 ? t('All 12 weeks completed','Đã hoàn thành 12 tuần') : t(`Week ${completeWeeks + 1} of 12`, `Tuần ${completeWeeks + 1} / 12`)}</b><span>{t('Three phases · weekly feedback · portfolio-ready handovers', 'Ba giai đoạn · phản hồi hằng tuần · sản phẩm sẵn sàng đưa vào hồ sơ')}</span></div></div><div className="roadmap-summary-stat"><b>{state.student.progress}%</b><small>{t('overall progress', 'tiến độ tổng thể')}</small><Progress value={state.student.progress}/></div><div className="roadmap-summary-stat"><b>{approved}<small> / {state.tasks.length}</small></b><small>{t('approved deliverables', 'sản phẩm đã duyệt')}</small></div></div>
+    <PageTitle eyebrow={t('4-WEEK INTERNSHIP', 'THỰC TẬP 4 TUẦN')} title={t('A four-week path from onboarding to handover.', 'Lộ trình 4 tuần từ hội nhập đến bàn giao.')} description={t('Every phase ends with work you can explain, improve, and add to your career portfolio.', 'Mỗi giai đoạn tạo ra sản phẩm bạn có thể trình bày, cải tiến và đưa vào hồ sơ nghề nghiệp.')} action={<Badge tone="in-progress">{t('4 WEEKS', '4 TUẦN')}</Badge>} />
+    <div className="roadmap-summary panel"><div className="roadmap-summary-main"><span className="experience-icon blue"><Compass size={19}/></span><div><small>{t('YOUR CURRENT MILESTONE', 'CỘT MỐC HIỆN TẠI')}</small><b>{completeWeeks >= programDuration ? t('All 4 weeks completed','Đã hoàn thành 4 tuần') : t(`Week ${completeWeeks + 1} of 4`, `Tuần ${completeWeeks + 1} / 4`)}</b><span>{t('Four focused weeks · regular feedback · portfolio-ready handovers', 'Bốn tuần tập trung · góp ý thường xuyên · sản phẩm sẵn sàng đưa vào hồ sơ')}</span></div></div><div className="roadmap-summary-stat"><b>{state.student.progress}%</b><small>{t('overall progress', 'tiến độ tổng thể')}</small><Progress value={state.student.progress}/></div><div className="roadmap-summary-stat"><b>{approved}<small> / {state.tasks.length}</small></b><small>{t('approved deliverables', 'sản phẩm đã duyệt')}</small></div></div>
     <div className="roadmap-phases">{[
-      { range: '01–04', title: t('Discover & validate', 'Khám phá & xác thực'), text: t('Learn the company, customer, and market before recommending where to focus.', 'Tìm hiểu doanh nghiệp, khách hàng và thị trường trước khi đề xuất hướng ưu tiên.'), icon: Compass },
-      { range: '05–08', title: t('Collaborate & build', 'Phối hợp & xây dựng'), text: t('Work across departments, communicate professionally, and shape a practical pilot.', 'Phối hợp liên phòng ban, giao tiếp chuyên nghiệp và thiết kế thử nghiệm khả thi.'), icon: Users },
-      { range: '09–12', title: t('Improve & hand over', 'Cải tiến & bàn giao'), text: t('Use feedback, present your recommendation, and document evidence of your growth.', 'Vận dụng góp ý, trình bày đề xuất và lưu lại minh chứng tiến bộ.'), icon: Rocket }
+      { range: '01', title: t('Join & understand', 'Gia nhập & tìm hiểu'), text: t('Learn the company, product, team, and your role.', 'Tìm hiểu doanh nghiệp, sản phẩm, nhóm và vị trí của bạn.'), icon: Compass },
+      { range: '02', title: t('Research & validate', 'Nghiên cứu & xác thực'), text: t('Gather evidence about customers, needs, and the market.', 'Thu thập minh chứng về khách hàng, nhu cầu và thị trường.'), icon: Target },
+      { range: '03', title: t('Collaborate & qualify', 'Phối hợp & đánh giá'), text: t('Work with teammates and qualify practical opportunities.', 'Phối hợp với nhóm và đánh giá cơ hội khả thi.'), icon: Users },
+      { range: '04', title: t('Present & hand over', 'Trình bày & bàn giao'), text: t('Present your recommendation and organize evidence of your work.', 'Trình bày đề xuất và sắp xếp minh chứng công việc.'), icon: Rocket }
     ].map(({ range, title, text, icon: Icon }) => <article className="roadmap-phase panel" key={range}><span className="phase-number">{range}</span><span className="phase-icon"><Icon size={18}/></span><h3>{title}</h3><p>{text}</p></article>)}</div>
-    <section className="panel roadmap-weeks"><SectionHeading title={t('Your 12-week work plan', 'Kế hoạch công việc 12 tuần')} sub={t('Each week has a clear goal, working habits, and a tangible handover.', 'Mỗi tuần có mục tiêu, cách phối hợp và sản phẩm bàn giao rõ ràng.')} />
-      <div className="roadmap-week-list">{roadmap.map((item, index) => {
+    <section className="panel roadmap-weeks"><SectionHeading title={t('Your 4-week work plan', 'Kế hoạch công việc 4 tuần')} sub={t('Each week has a clear goal, working habits, and a tangible handover.', 'Mỗi tuần có mục tiêu, cách phối hợp và sản phẩm bàn giao rõ ràng.')} />
+      <div className="roadmap-week-list">{roadmap.slice(0,programDuration).map((item, index) => {
         const isDone = index < completeWeeks
         const isCurrent = index === completeWeeks
         const title = language === 'vi' ? item.vi : item.en
