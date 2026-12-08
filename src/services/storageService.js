@@ -34,8 +34,9 @@ export function loadDemoState(initialState) {
       ...copy(initialState),
       ...parsed,
       tasks,
-      schemaVersion: 2,
+      schemaVersion: 3,
       customization,
+      premium: { ...initialState.premium, ...(parsed.premium || {}) },
       experiences: { ...initialState.experiences, ...(parsed.experiences || {}) }
     }
   } catch {

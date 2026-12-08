@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { evaluationRubric, initialState } from '../data/seed.js'
+import { premiumPlans } from '../data/premiumCatalog.js'
 import { loadDemoState, saveDemoState } from '../services/storageService.js'
-import { getAssistantReply } from '../services/aiMockService.js'
+import { getMentorDemoReply } from '../services/aiMockService.js'
+import { checkMentorService, requestMentorReply } from '../services/mentorApiService.js'
 import { advanceDemoClock } from '../services/demoClockService.js'
 import { evaluateAssessment } from '../services/assessmentService.js'
 import { translate } from '../i18n.js'
@@ -12,6 +14,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value))
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => loadDemoState(initialState))
   const [toast, setToast] = useState('')
+  const [mentorService, setMentorService] = useState({ checking: true, configured: false, model: '' })
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem('vesila-language')
@@ -20,6 +23,13 @@ export function AppProvider({ children }) {
     } catch { return 'vi' }
   })
   useEffect(() => { saveDemoState(state) }, [state])
+  useEffect(() => {
+    let active = true
+    checkMentorService()
+      .then(result => { if (active) setMentorService({ checking: false, configured: Boolean(result.configured), model: result.model || '' }) })
+      .catch(() => { if (active) setMentorService({ checking: false, configured: false, model: '' }) })
+    return () => { active = false }
+  }, [])
   useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3000); return () => clearTimeout(id) }, [toast])
 
@@ -27,6 +37,7 @@ export function AppProvider({ children }) {
   const setRole = role => setState(s => ({ ...s, role }))
   const setLanguage = value => setLanguageState(value === 'vi' ? 'vi' : 'en')
   const t = (english, vietnamese) => translate(english, vietnamese, language)
+  const isPremium = Boolean(state.premium?.active && (!state.premium.expiresAt || new Date(state.premium.expiresAt).getTime() > Date.now()))
   const updateExperiences = changes => setState(s => ({ ...s, experiences: { ...(s.experiences || {}), ...changes } }))
   const updateTask = (id, changes) => setState(s => ({ ...s, tasks: s.tasks.map(t => t.id === id ? { ...t, ...changes } : t) }))
   const updateStudent = changes => setState(s => ({ ...s, student: { ...s.student, ...changes } }))
@@ -64,9 +75,9 @@ export function AppProvider({ children }) {
   const startApplication = () => { setState(s => ({ ...s, assessment: { score: 0, passed: false, taken: false }, student: { ...s.student, onboardingComplete: false, entryScore: 0 } })); setToast('Application started · complete the entry assessment') }
   const completeOnboarding = () => { setState(s => ({ ...s, student: { ...s.student, onboardingComplete: true } })); setToast('Welcome to the GreenBite workspace') }
   const addMessage = (channel, text, author = 'Nguyễn Minh Anh') => setState(s => ({ ...s, messages: [...s.messages, { channel, author, initials: author.split(' ').slice(-2).map(x => x[0]).join(''), text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }))
-  const sendAssistant = (prompt, language = 'en', taskId) => {
+  const sendAssistant = async (prompt, language = 'en', taskId, mentor = {}) => {
     const nextTask = state.tasks.find(task => task.id === taskId) || state.tasks.find(task => task.status === 'In Progress') || state.tasks.find(task => !['Approved', 'Submitted'].includes(task.status))
-    const answer = getAssistantReply(prompt, language, {
+    const taskContext = {
       taskTitle: nextTask?.title,
       taskId: nextTask?.id,
       taskDescription: nextTask?.desc,
@@ -74,10 +85,51 @@ export function AppProvider({ children }) {
       dueDays: nextTask ? nextTask.dueDays - (state.demoOffset || 0) : null,
       progress: state.student.progress,
       competency: state.student.competency
-    })
-    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'user', text: prompt }, { role: 'assistant', text: answer }] }))
+    }
+    const recentHistory = state.assistantMessages.slice(-8).map(({ role, text }) => ({ role, text }))
+    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'user', text: prompt }] }))
+
+    let answer
+    let mode = 'demo'
+    let geminiUnavailable = false
+    try {
+      const result = await requestMentorReply({
+        message: prompt,
+        language,
+        trackId: mentor.trackId,
+        roleId: mentor.roleId,
+        task: taskContext,
+        history: recentHistory
+      })
+      answer = result.reply
+      mode = result.mode || 'gemini'
+    } catch {
+      geminiUnavailable = true
+      answer = getMentorDemoReply(prompt, language, {
+        ...taskContext,
+        trackId: mentor.trackId,
+        roleTitle: mentor.roleTitle
+      })
+    }
+
+    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'assistant', text: answer, mode, geminiUnavailable }] }))
+    return { answer, mode, geminiUnavailable }
   }
   const clearAssistant = () => setState(s => ({ ...s, assistantMessages: [] }))
+  const activatePremium = planId => {
+    const plan = premiumPlans.find(item => item.id === planId)
+    if (!plan) return
+    const purchasedAt = new Date()
+    const expiresAt = new Date(purchasedAt)
+    expiresAt.setMonth(expiresAt.getMonth() + plan.months)
+    const transaction = { id: `DEMO-${Date.now()}`, planId, amountVnd: plan.priceVnd, status: 'simulated', purchasedAt: purchasedAt.toISOString(), expiresAt: expiresAt.toISOString() }
+    setState(s => ({ ...s, premium: { ...s.premium, active: true, planId, purchasedAt: transaction.purchasedAt, expiresAt: transaction.expiresAt, history: [transaction, ...(s.premium?.history || [])] } }))
+    setToast(language === 'vi' ? 'Đã kích hoạt Premium mô phỏng' : 'Demo Premium activated')
+  }
+  const cancelPremium = () => {
+    setState(s => ({ ...s, premium: { ...s.premium, active: false, planId: 'free', expiresAt: null } }))
+    setToast(language === 'vi' ? 'Đã tắt quyền Premium mô phỏng' : 'Demo Premium access turned off')
+  }
   const saveCustomization = values => { setState(s => ({ ...s, customization: { ...s.customization, ...values }, student: { ...s.student, requiredScore: values.threshold ?? s.student.requiredScore } })); setToast('Program settings saved') }
   const saveScenario = (id, response) => { setState(s => ({ ...s, scenarioResponses: { ...(s.scenarioResponses || {}), [id]: response } })); setToast('Scenario response saved to your workspace') }
   const markNotificationsRead = () => setState(s => ({ ...s, notifications: s.notifications.map(n => ({ ...n, unread: false })) }))
@@ -91,7 +143,7 @@ export function AppProvider({ children }) {
     else if (scenario === 'fail') setAssessment(32, false)
     else if (scenario === 'complete') { setState(s => ({ ...s, tasks: s.tasks.map(t => ['BD-203', 'BD-204', 'BD-205', 'BD-206', 'BD-207'].includes(t.id) ? { ...t, status: 'Approved', progress: 100, score: 90, deliverable: t.deliverable || 'Completed as part of the internship completion scenario.' } : t), student: { ...s.student, progress: 100, competency: 88 } })); setToast('Internship completion scenario activated') }
   }
-  const value = useMemo(() => ({ state, toast, language, setLanguage, t, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language])
+  const value = useMemo(() => ({ state, toast, language, setLanguage, t, mentorService, isPremium, activatePremium, cancelPremium, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language, mentorService, isPremium])
   return <AppContext.Provider value={value}>{children}{toast && <div className="toast" role="status">{toast}</div>}</AppContext.Provider>
 }
 

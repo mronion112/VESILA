@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Award, Bot, BriefcaseBusiness, CalendarDays, Check, CheckCircle2, Clock3, Compass, FileText, Lightbulb, MessageSquareText, Mic2, Rocket, Send, ShieldCheck, Sparkles, Target, Users, WandSparkles } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
+import { getTeamCEOReply } from '../services/aiMockService.js'
 import { Badge, PageTitle, Progress, SectionHeading } from '../components/ui.jsx'
 
 const roadmap = [
@@ -114,12 +115,22 @@ const teamRoles = [
   { key: 'People & Operations', vi: 'Nhân sự & Vận hành', en: 'People & Operations', icon: Users, tasks: ['Team ways of working', 'Launch and delivery plan'] }
 ]
 
+const teamMissionStages = [
+  { en: 'Discover student needs', vi: 'Tìm hiểu nhu cầu sinh viên', askEn: 'What evidence shows that students want a healthier snack bundle?', askVi: 'Minh chứng nào cho thấy sinh viên muốn một hộp snack lành mạnh hơn?', outputEn: 'Customer insight and source notes', outputVi: 'Insight khách hàng và ghi chú nguồn' },
+  { en: 'Validate the product idea', vi: 'Kiểm chứng ý tưởng sản phẩm', askEn: 'What is the smallest product test that could prove your idea is useful?', askVi: 'Thử nghiệm sản phẩm nhỏ nhất nào có thể kiểm chứng ý tưởng này hữu ích?', outputEn: 'Test plan, assumption, and success measure', outputVi: 'Kế hoạch thử nghiệm, giả định và chỉ số thành công' },
+  { en: 'Shape the launch plan', vi: 'Xây dựng kế hoạch ra mắt', askEn: 'Which audience, channel, and message will you test first, and why?', askVi: 'Nhóm khách hàng, kênh và thông điệp nào sẽ được thử trước, vì sao?', outputEn: 'Positioning, channel, and launch experiment', outputVi: 'Định vị, kênh tiếp cận và thử nghiệm ra mắt' },
+  { en: 'Present and hand over', vi: 'Trình bày và bàn giao', askEn: 'What decision do you recommend, what could go wrong, and who owns the next step?', askVi: 'Nhóm đề xuất quyết định gì, rủi ro nào cần lưu ý và ai phụ trách bước tiếp theo?', outputEn: 'Launch recommendation and handover', outputVi: 'Đề xuất ra mắt và nội dung bàn giao' }
+]
+
 export function TeamUpPage() {
-  const { state, language, t, updateExperiences } = useApp()
+  const { state, language, t, updateExperiences, setToast } = useApp()
   const experience = state.experiences || {}
   const [name, setName] = React.useState(experience.teamName || 'GreenBite Launch Crew')
   const [role, setRole] = React.useState(experience.teamRole || 'Marketing')
   const [started, setStarted] = React.useState(!!experience.missionStarted)
+  const [missionUpdate, setMissionUpdate] = React.useState('')
+  const missionStage = Math.min(experience.missionStage || 0, teamMissionStages.length)
+  const activeMissionStage = teamMissionStages[missionStage]
   const currentRole = teamRoles.find(item => item.key === role) || teamRoles[0]
   const roleRoster = {
     Marketing: { name: 'Trần Thu Hà', vi: 'Marketing · Insight khách hàng', en: 'Marketing · Customer insight', initials: 'TH' },
@@ -139,8 +150,17 @@ export function TeamUpPage() {
     updateExperiences({ teamJoined: true, teamName: name.trim() || 'GreenBite Launch Crew', teamRole: role })
   }
   function kickoff() {
-    updateExperiences({ teamJoined: true, teamName: name.trim() || 'GreenBite Launch Crew', teamRole: role, missionStarted: true })
+    updateExperiences({ teamJoined: true, teamName: name.trim() || 'GreenBite Launch Crew', teamRole: role, missionStarted: true, missionStage: experience.missionStage || 0 })
     setStarted(true)
+  }
+  function submitMissionUpdate(event) {
+    event.preventDefault()
+    if (!missionUpdate.trim() || !activeMissionStage) return
+    const reply = getTeamCEOReply(missionUpdate, language, { stage: language === 'vi' ? activeMissionStage.vi : activeMissionStage.en })
+    const updates = [...(experience.missionUpdates || []), { stage: missionStage, title: language === 'vi' ? activeMissionStage.vi : activeMissionStage.en, update: missionUpdate.trim(), reply, time: new Date().toISOString() }]
+    updateExperiences({ missionUpdates: updates, missionStage: Math.min(missionStage + 1, teamMissionStages.length) })
+    setMissionUpdate('')
+    setToast(t('Team update sent to the AI CEO', 'Đã gửi cập nhật cho CEO AI'))
   }
   return <div className="experience-page teamup-page">
     <PageTitle eyebrow={t('TEAM UP · CROSS-FUNCTIONAL SIMULATION', 'TEAM UP · MÔ PHỎNG LIÊN PHÒNG BAN')} title={t('Build something together.', 'Cùng nhau tạo nên một sản phẩm.')} description={t('Join a small company team, take a real department role, and work toward one shared launch.', 'Tham gia nhóm doanh nghiệp nhỏ, đảm nhận vai trò phòng ban và cùng hướng đến một lần ra mắt sản phẩm.')} action={<Badge tone="ai-demo"><Bot size={12}/>{t('AI CEO · SIMULATION', 'CEO AI · MÔ PHỎNG')}</Badge>} />
@@ -154,21 +174,25 @@ export function TeamUpPage() {
     </section>
     <section className="panel team-roster"><SectionHeading title={t('Meet the team', 'Làm quen với nhóm')} sub={t('A five-person, cross-functional launch crew.', 'Nhóm ra mắt gồm năm người, phối hợp liên phòng ban.')} />{members.map(person => <div className={`team-roster-row ${person.you ? 'you' : ''}`} key={person.initials}><span className={`roster-avatar ${person.you ? 'avatar-blue' : person.initials === 'AI' ? 'avatar-dark' : ''}`}>{person.initials}</span><div><b>{person.you ? t('You · Minh Anh', 'Bạn · Minh Anh') : person.name}</b><small>{person.role}</small></div>{person.you && <Badge tone="in-progress">{t('YOUR ROLE', 'VAI TRÒ CỦA BẠN')}</Badge>}</div>)}<div className="team-roster-foot"><Bot size={15}/>{t('The AI CEO frames the brief and asks for decisions. It does not approve or grade your work.', 'CEO AI đưa ra đề bài và yêu cầu nhóm ra quyết định. AI không duyệt hoặc chấm điểm bài làm.')}</div></section></div>
     <section className="team-mission-panel"><div className="team-mission-copy"><span className="experience-icon violet"><MessageSquareText size={18}/></span><div><small>{t('YOUR DEPARTMENT DELIVERABLES', 'ĐẦU RA CỦA PHÒNG BAN')}</small><h3>{language === 'vi' ? currentRole.vi : currentRole.en}</h3><ul>{currentRole.tasks.map(task => <li key={task}><Check size={14}/>{language === 'vi' ? ({'Customer research':'Nghiên cứu khách hàng','Positioning and campaign brief':'Định vị và brief chiến dịch','Partner pipeline':'Danh sách đối tác tiềm năng','Pitch and customer discovery':'Pitch và khám phá nhu cầu khách hàng','Product concept':'Ý tưởng sản phẩm','Prototype and feature plan':'Prototype và kế hoạch tính năng','Team ways of working':'Quy ước làm việc nhóm','Launch and delivery plan':'Kế hoạch ra mắt và bàn giao'}[task] || task) : task}</li>)}</ul></div></div><button className="button primary" onClick={kickoff} disabled={!experience.teamJoined && !name.trim()}>{started ? t('Mission started', 'Đã bắt đầu nhiệm vụ') : t('Start team mission', 'Bắt đầu nhiệm vụ nhóm')} <ArrowRight size={15}/></button></section>
-    {started && <section className="panel team-ceo-message"><span className="team-ceo-avatar"><Bot size={19}/></span><div><small>{t('MESSAGE FROM MAI · CEO AI', 'TIN NHẮN TỪ MAI · CEO AI')}</small><h3>{t('What will make students choose your bundle over their usual snack?', 'Điều gì khiến sinh viên chọn hộp snack của nhóm thay cho món ăn quen thuộc?')}</h3><p>{t('Bring one customer insight, one product decision, and one risk to our first check-in. Show your evidence and make your next step clear.', 'Hãy mang đến một insight khách hàng, một quyết định sản phẩm và một rủi ro cho buổi check-in đầu tiên. Trình bày minh chứng và nêu rõ bước tiếp theo.')}</p><Link to="/app/enterprise">{t('Open company channels', 'Mở kênh trao đổi doanh nghiệp')} <ArrowUpRight size={13}/></Link></div></section>}
+    {started && <section className="team-mission-workspace panel"><div className="team-mission-workspace-head"><div><small>{t('AI CEO · PRODUCT LAUNCH SPRINT','CEO AI · SPRINT RA MẮT SẢN PHẨM')}</small><h3>{t('Team mission progress','Tiến độ nhiệm vụ nhóm')}</h3></div><Badge tone={missionStage===teamMissionStages.length?'approved':'in-progress'}>{missionStage}/{teamMissionStages.length} {t('stages','chặng')}</Badge></div><Progress value={missionStage/teamMissionStages.length*100}/><div className="team-mission-stage-list">{teamMissionStages.map((stage,index)=><div className={`team-mission-stage ${index<missionStage?'done':''} ${index===missionStage?'current':''}`} key={stage.en}><span>{index<missionStage?<Check size={14}/>:String(index+1).padStart(2,'0')}</span><div><b>{language==='vi'?stage.vi:stage.en}</b><small>{language==='vi'?stage.outputVi:stage.outputEn}</small></div></div>)}</div>{activeMissionStage?<form className="team-ceo-prompt" onSubmit={submitMissionUpdate}><div className="team-ceo-prompt-head"><span className="team-ceo-avatar"><Bot size={18}/></span><div><small>{t('MESSAGE FROM MAI · CEO AI','TIN NHẮN TỪ MAI · CEO AI')}</small><b>{language==='vi'?activeMissionStage.askVi:activeMissionStage.askEn}</b></div></div><label className="experience-field">{t('Team update','Cập nhật của nhóm')}<textarea value={missionUpdate} onChange={event=>setMissionUpdate(event.target.value)} placeholder={t('Share your evidence, decision, and next owner…','Chia sẻ minh chứng, quyết định và người phụ trách tiếp theo…')} rows={4} required/></label><div className="team-ceo-prompt-footer"><small>{t('The CEO simulation will ask for evidence and a clear owner.','CEO mô phỏng sẽ yêu cầu minh chứng và người phụ trách cụ thể.')}</small><button className="button primary" disabled={missionUpdate.trim().length<20}>{t('Send update & continue','Gửi cập nhật và tiếp tục')} <ArrowRight size={14}/></button></div></form>:<div className="team-mission-complete"><CheckCircle2 size={20}/><div><b>{t('Mission handover complete','Đã hoàn tất bàn giao nhiệm vụ')}</b><p>{t('Your team has documented the customer insight, product test, launch plan, and final recommendation.','Nhóm đã ghi lại insight khách hàng, thử nghiệm sản phẩm, kế hoạch ra mắt và đề xuất cuối cùng.')}</p></div></div>}{(experience.missionUpdates||[]).length>0&&<details className="team-update-history"><summary>{t('Review team check-ins','Xem lại các lần cập nhật')} <span>{experience.missionUpdates.length}</span></summary>{experience.missionUpdates.slice().reverse().map((item,index)=><article key={`${item.time}-${index}`}><small>{item.title}</small><p>{item.update}</p><div><Bot size={13}/>{item.reply}</div></article>)}</details>}<Link to="/app/enterprise">{t('Open company channels','Mở kênh trao đổi doanh nghiệp')} <ArrowUpRight size={13}/></Link></section>}
   </div>
 }
 
 const interviewQuestions = {
-  en: [
-    'Tell me about a time you had to make progress without having all the information.',
-    'How would you decide whether a new distributor is a good fit for GreenBite?',
-    'Describe a piece of feedback that changed the way you approached your work.'
-  ],
-  vi: [
-    'Hãy kể về một lần bạn cần tiếp tục công việc dù chưa có đủ thông tin.',
-    'Bạn sẽ đánh giá một nhà phân phối mới có phù hợp với GreenBite hay không như thế nào?',
-    'Hãy kể về một góp ý đã làm thay đổi cách bạn tiếp cận công việc.'
-  ]
+  en: {
+    'Business Development Intern': ['How would you qualify a potential distributor before recommending them?', 'Tell me about a time you moved work forward with incomplete information.', 'How would you respond if a partner asked for terms outside your authority?'],
+    'Marketing Intern': ['How would you find a message that resonates with university students?', 'Tell me about a campaign or piece of content you improved using feedback.', 'How would you measure whether a small launch campaign worked?'],
+    'Product Manager Intern': ['How would you prioritize feature requests when time is limited?', 'Tell me about a time you turned a user problem into a practical solution.', 'How would you test a product idea before investing in a full build?'],
+    'Data Analyst Intern': ['How would you check whether a surprising result is reliable?', 'Tell me about a time you used information to support a decision.', 'How would you explain an uncertain finding to a non-technical teammate?'],
+    'Sales Intern': ['How would you prepare for a first conversation with a potential customer?', 'Tell me about a time you handled a concern or objection.', 'How would you decide what follow-up is appropriate after a sales meeting?']
+  },
+  vi: {
+    'Business Development Intern': ['Bạn sẽ đánh giá nhà phân phối tiềm năng như thế nào trước khi đề xuất hợp tác?', 'Hãy kể về một lần bạn thúc đẩy công việc khi chưa có đủ thông tin.', 'Bạn sẽ phản hồi ra sao nếu đối tác đề nghị điều khoản vượt thẩm quyền của bạn?'],
+    'Marketing Intern': ['Bạn sẽ tìm hiểu thông điệp nào phù hợp với sinh viên đại học như thế nào?', 'Hãy kể về lần bạn cải thiện chiến dịch hoặc nội dung dựa trên góp ý.', 'Bạn sẽ đo lường hiệu quả của một chiến dịch ra mắt nhỏ ra sao?'],
+    'Product Manager Intern': ['Bạn sẽ ưu tiên các yêu cầu tính năng như thế nào khi thời gian có hạn?', 'Hãy kể về lần bạn chuyển nhu cầu người dùng thành giải pháp khả thi.', 'Bạn sẽ thử nghiệm ý tưởng sản phẩm trước khi đầu tư phát triển đầy đủ ra sao?'],
+    'Data Analyst Intern': ['Bạn sẽ kiểm tra độ tin cậy của một kết quả bất ngờ như thế nào?', 'Hãy kể về lần bạn dùng thông tin để hỗ trợ một quyết định.', 'Bạn sẽ giải thích một kết quả chưa chắc chắn cho đồng đội không chuyên kỹ thuật ra sao?'],
+    'Sales Intern': ['Bạn sẽ chuẩn bị gì cho buổi trao đổi đầu tiên với khách hàng tiềm năng?', 'Hãy kể về lần bạn xử lý một băn khoăn hoặc lời từ chối.', 'Sau buổi gặp khách hàng, bạn sẽ chọn bước theo dõi tiếp theo như thế nào?']
+  }
 }
 
 export function InterviewPracticePage() {
@@ -177,21 +201,49 @@ export function InterviewPracticePage() {
   const [questionIndex, setQuestionIndex] = React.useState(0)
   const [answer, setAnswer] = React.useState('')
   const [feedback, setFeedback] = React.useState(null)
-  const questions = interviewQuestions[language]
-  const roleQuestion = language === 'vi'
-    ? ({ 'Marketing Intern':'Bạn sẽ tìm hiểu thông điệp nào phù hợp với sinh viên trước khi triển khai chiến dịch ra sao?', 'Product Manager Intern':'Bạn sẽ ưu tiên yêu cầu tính năng như thế nào khi thời gian phát triển có hạn?', 'Data Analyst Intern':'Bạn sẽ giải thích một kết quả còn chưa chắc chắn cho đồng đội đang cần ra quyết định như thế nào?', 'Sales Intern':'Bạn sẽ chuẩn bị cho buổi trao đổi đầu tiên với khách hàng tiềm năng ra sao?' }[role] || questions[1])
-    : ({ 'Marketing Intern':'How would you learn which message resonates with students before launching a campaign?', 'Product Manager Intern':'How would you prioritize feature requests when development time is limited?', 'Data Analyst Intern':'How would you explain an uncertain finding to a teammate making a decision?', 'Sales Intern':'How would you prepare for a first conversation with a potential customer?' }[role] || questions[1])
-  const question = questionIndex === 1 ? roleQuestion : questions[questionIndex]
+  const questions = interviewQuestions[language]?.[role] || interviewQuestions.en['Business Development Intern']
+  const question = questions[questionIndex]
   function reviewAnswer(event) {
     event.preventDefault()
     if (answer.trim().length < 20) return
     const words = answer.trim().split(/\s+/).length
-    const evidence = language === 'vi' ? /ví dụ|dữ liệu|khách hàng|kết quả|nhóm|tôi đã/i.test(answer) : /example|data|customer|result|team|I did/i.test(answer)
-    const score = Math.min(96, Math.max(52, 48 + Math.min(30, Math.round(words / 4)) + (evidence ? 18 : 0)))
-    const tips = language === 'vi'
-      ? [words < 45 ? 'Thêm bối cảnh và nêu rõ phần việc do bạn trực tiếp đảm nhận.' : 'Câu trả lời có cấu trúc tốt; hãy nêu rõ kết quả đo được.', evidence ? 'Bạn đã đưa ra minh chứng cụ thể. Giải thích thêm vì sao bạn chọn cách làm này.' : 'Bổ sung một ví dụ, dữ liệu hoặc kết quả để tăng sức thuyết phục.', 'Kết thúc bằng điều bạn học được và cách áp dụng vào vị trí đang ứng tuyển.']
-      : [words < 45 ? 'Add context and clarify what you personally owned.' : 'Your answer has a useful structure; make the result measurable.', evidence ? 'You included evidence. Explain why you chose that approach.' : 'Add an example, data point, or outcome to make your answer more convincing.', 'Close with what you learned and how it applies to this role.']
-    const result = { question, role, score, feedback: tips, date: new Date().toISOString() }
+    const hasContext = /when|while|during|situation|at the time|khi|lúc|trong lần|bối cảnh/i.test(answer)
+    const hasAction = /i (?:did|led|built|analyzed|created|organized|decided|worked|asked|tested)|i was responsible|tôi đã|mình đã|tôi phụ trách|mình phụ trách|chúng tôi đã/i.test(answer)
+    const hasResult = /result|outcome|improved|increased|reduced|delivered|learned|kết quả|đạt được|tăng|giảm|hoàn thành|bài học/i.test(answer)
+    const hasEvidence = /example|data|metric|customer|source|survey|test|ví dụ|dữ liệu|chỉ số|khách hàng|nguồn|khảo sát|thử nghiệm|minh chứng/i.test(answer)
+    const hasMeasure = /\d+\s*%|\d+\s*(?:users|people|customers|days|tuần|người|khách hàng|ngày)|percent|phần trăm|doanh thu|conversion|tỷ lệ/i.test(answer)
+    const roleSignals = {
+      'Business Development Intern': /partner|distributor|market|business|đối tác|nhà phân phối|thị trường|kinh doanh/i,
+      'Marketing Intern': /campaign|audience|content|brand|chiến dịch|đối tượng|nội dung|thương hiệu/i,
+      'Product Manager Intern': /user|product|feature|priority|test|người dùng|sản phẩm|tính năng|ưu tiên|thử nghiệm/i,
+      'Data Analyst Intern': /data|metric|analysis|trend|insight|dữ liệu|chỉ số|phân tích|xu hướng/i,
+      'Sales Intern': /customer|client|need|objection|sales|khách hàng|nhu cầu|băn khoăn|doanh số|bán hàng/i
+    }
+    const ownership = /i (?:decided|proposed|owned|coordinated|followed up|tested|took)|tôi (?:đề xuất|quyết định|phụ trách|theo dõi|thử nghiệm)|mình (?:đề xuất|quyết định|phụ trách|theo dõi|thử nghiệm)/i.test(answer)
+    const rubric = [
+      { label: language === 'vi' ? 'Cấu trúc STAR' : 'STAR structure', score: Math.round(([hasContext, hasAction, hasResult, words >= 45].filter(Boolean).length / 4) * 100) },
+      { label: language === 'vi' ? 'Minh chứng cụ thể' : 'Evidence & specificity', score: Math.min(100, 40 + (hasEvidence ? 35 : 0) + (hasMeasure ? 25 : 0)) },
+      { label: language === 'vi' ? 'Vai trò cá nhân' : 'Personal ownership', score: Math.min(100, 45 + (hasAction ? 25 : 0) + (ownership ? 30 : 0)) },
+      { label: language === 'vi' ? 'Liên quan vị trí' : 'Role relevance', score: Math.min(100, 45 + (roleSignals[role]?.test(answer) ? 40 : 0) + (words >= 45 ? 15 : 0)) }
+    ]
+    const score = Math.round(rubric.reduce((sum, item) => sum + item.score, 0) / rubric.length)
+    const tips = rubric.filter(item => item.score < 75).map(item => {
+      const viTips = {
+        'Cấu trúc STAR': 'Nêu ngắn gọn tình huống, hành động của bạn và kết quả đạt được.',
+        'Minh chứng cụ thể': 'Bổ sung ví dụ, dữ liệu hoặc kết quả có thể kiểm chứng.',
+        'Vai trò cá nhân': 'Làm rõ quyết định và phần việc chính bạn trực tiếp đảm nhận.',
+        'Liên quan vị trí': 'Kết nối câu trả lời với kỹ năng hoặc tình huống của vị trí này.'
+      }
+      const enTips = {
+        'STAR structure': 'Briefly set the situation, explain your action, and share the result.',
+        'Evidence & specificity': 'Add an example, data point, or outcome that can be checked.',
+        'Personal ownership': 'Clarify the decisions and work you personally owned.',
+        'Role relevance': 'Connect your example to a skill or situation in this role.'
+      }
+      return (language === 'vi' ? viTips : enTips)[item.label]
+    })
+    if (!tips.length) tips.push(language === 'vi' ? 'Câu trả lời khá cân bằng. Hãy luyện nói ngắn gọn và giữ lại số liệu quan trọng.' : 'Your answer is well balanced. Practice delivering it concisely while keeping the key evidence.')
+    const result = { question, role, score, rubric, feedback: tips, date: new Date().toISOString() }
     updateExperiences({ interviewHistory: [result, ...(state.experiences?.interviewHistory || [])].slice(0, 10) })
     setFeedback(result)
     setAnswer('')
@@ -202,9 +254,9 @@ export function InterviewPracticePage() {
   }
   return <div className="experience-page interview-page">
     <PageTitle eyebrow={t('AI INTERVIEW PRACTICE · PRIVATE REHEARSAL', 'PHỎNG VẤN AI · LUYỆN TẬP CÁ NHÂN')} title={t('Practice your story before the real interview.', 'Luyện cách kể câu chuyện của bạn trước buổi phỏng vấn thật.')} description={t('Choose a role, answer at your own pace, and get a practical structure to improve.', 'Chọn vị trí, trả lời theo nhịp độ của bạn và nhận gợi ý cấu trúc để cải thiện.')} action={<Badge tone="ai-demo"><Mic2 size={12}/>{t('PRACTICE MODE', 'CHẾ ĐỘ LUYỆN TẬP')}</Badge>} />
-    <div className="interview-layout"><section className="panel interview-card"><div className="interview-card-head"><div><small>{t(`QUESTION ${questionIndex + 1} OF ${questions.length}`, `CÂU HỎI ${questionIndex + 1} / ${questions.length}`)}</small><div className="interview-progress-dots">{questions.map((_, i) => <span key={i} className={i <= questionIndex ? 'active' : ''}/>)}</div></div><span className="interview-avatar"><Bot size={18}/></span></div><label className="experience-field">{t('Position you are practicing for', 'Vị trí bạn muốn luyện tập')}<select value={role} onChange={event => setRole(event.target.value)}><option>Business Development Intern</option><option>Marketing Intern</option><option>Product Manager Intern</option><option>Data Analyst Intern</option></select></label><div className="interview-question"><small>{t('INTERVIEWER ASKS', 'NHÀ TUYỂN DỤNG HỎI')}</small><h2>{question}</h2><p>{t('Take a moment to think. A strong answer gives context, explains your action, and shares the result.', 'Bạn có thể dành chút thời gian suy nghĩ. Câu trả lời tốt có bối cảnh, hành động và kết quả.')}</p></div>
+    <div className="interview-layout"><section className="panel interview-card"><div className="interview-card-head"><div><small>{t(`QUESTION ${questionIndex + 1} OF ${questions.length}`, `CÂU HỎI ${questionIndex + 1} / ${questions.length}`)}</small><div className="interview-progress-dots">{questions.map((_, i) => <span key={i} className={i <= questionIndex ? 'active' : ''}/>)}</div></div><span className="interview-avatar"><Bot size={18}/></span></div><label className="experience-field">{t('Position you are practicing for', 'Vị trí bạn muốn luyện tập')}<select value={role} onChange={event => { setRole(event.target.value); setQuestionIndex(0); setFeedback(null); setAnswer('') }}><option>Business Development Intern</option><option>Marketing Intern</option><option>Product Manager Intern</option><option>Data Analyst Intern</option><option>Sales Intern</option></select></label><div className="interview-question"><small>{t('INTERVIEWER ASKS', 'NHÀ TUYỂN DỤNG HỎI')}</small><h2>{question}</h2><p>{t('Take a moment to think. A strong answer gives context, explains your action, and shares the result.', 'Bạn có thể dành chút thời gian suy nghĩ. Câu trả lời tốt có bối cảnh, hành động và kết quả.')}</p></div>
       <form className="interview-answer-form" onSubmit={reviewAnswer}><label htmlFor="interview-answer">{t('Your answer', 'Câu trả lời của bạn')}</label><textarea id="interview-answer" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={t('Write as if you were speaking to an interviewer…', 'Hãy viết như đang trả lời trực tiếp với nhà tuyển dụng…')} rows={6}/><div className="interview-form-footer"><small>{answer.trim().split(/\s+/).filter(Boolean).length} {t('words · Your answer stays in this browser.', 'từ · Câu trả lời chỉ lưu trong trình duyệt này.')}</small><button className="button primary" disabled={answer.trim().length < 20}>{t('Get practice feedback', 'Nhận góp ý luyện tập')} <Send size={14}/></button></div></form>
-      {feedback && <div className="interview-feedback"><div className="interview-score"><span>{feedback.score}</span><small>/100<br/>{t('practice score', 'điểm luyện tập')}</small></div><div><small>{t('SIMULATED AI FEEDBACK', 'PHẢN HỒI AI MÔ PHỎNG')}</small><h3>{t('A few ways to make this answer stronger', 'Một vài cách giúp câu trả lời thuyết phục hơn')}</h3><ul>{feedback.feedback.map(tip => <li key={tip}><CheckCircle2 size={14}/>{tip}</li>)}</ul><button className="button outline small" onClick={nextQuestion}>{t('Try another question', 'Thử câu hỏi khác')} <ArrowRight size={13}/></button></div></div>}
+      {feedback && <div className="interview-feedback"><div className="interview-score"><span>{feedback.score}</span><small>/100<br/>{t('practice score', 'điểm luyện tập')}</small></div><div><small>{t('SIMULATED AI FEEDBACK · 4 EQUAL CRITERIA', 'PHẢN HỒI AI MÔ PHỎNG · 4 TIÊU CHÍ ĐỒNG TRỌNG SỐ')}</small><h3>{t('A few ways to make this answer stronger', 'Một vài cách giúp câu trả lời thuyết phục hơn')}</h3><div className="interview-rubric-breakdown">{feedback.rubric.map(item=><div key={item.label}><span>{item.label}</span><b>{item.score}</b><i><em style={{width:`${item.score}%`}}/></i></div>)}</div><ul>{feedback.feedback.map(tip => <li key={tip}><CheckCircle2 size={14}/>{tip}</li>)}</ul><button className="button outline small" onClick={nextQuestion}>{t('Try another question', 'Thử câu hỏi khác')} <ArrowRight size={13}/></button></div></div>}
     </section><aside className="interview-aside"><article className="interview-method panel"><span className="experience-icon blue"><Sparkles size={18}/></span><h3>{t('A simple answer structure', 'Cấu trúc trả lời gợi ý')}</h3><div className="answer-framework"><span><b>S</b><strong>{t('Situation', 'Tình huống')}</strong><small>{t('Set the context', 'Nêu bối cảnh')}</small></span><span><b>A</b><strong>{t('Action', 'Hành động')}</strong><small>{t('Explain your role', 'Giải thích vai trò')}</small></span><span><b>R</b><strong>{t('Result', 'Kết quả')}</strong><small>{t('Share what changed', 'Nêu kết quả đạt được')}</small></span></div></article><article className="interview-trust"><ShieldCheck size={18}/><div><b>{t('Practice safely', 'Luyện tập riêng tư')}</b><p>{t('This prototype gives local, simulated feedback. It does not record audio/video or connect to a live AI service.', 'Bản prototype tạo góp ý mô phỏng ngay trên trình duyệt. Không ghi âm, ghi hình hoặc kết nối dịch vụ AI trực tiếp.')}</p></div></article><article className="panel interview-history"><SectionHeading title={t('Recent practice', 'Lượt luyện tập gần đây')} sub={t('Saved in this browser', 'Được lưu trong trình duyệt này')} />{(state.experiences?.interviewHistory || []).slice(0, 3).map((item, i) => <div className="interview-history-row" key={`${item.date}-${i}`}><span><Award size={14}/></span><div><b>{item.role}</b><small>{item.question}</small></div><strong>{item.score}</strong></div>)}{!state.experiences?.interviewHistory?.length && <p className="empty-history">{t('Your practice feedback will appear here.', 'Góp ý sau mỗi lượt luyện tập sẽ hiển thị ở đây.')}</p>}</article></aside></div>
   </div>
 }
@@ -217,13 +269,38 @@ const challenges = [
 
 export function ChallengesPage() {
   const { state, language, t, updateExperiences } = useApp()
-  const [mode, setMode] = React.useState('team')
+  const [mode, setMode] = React.useState(state.experiences?.challengeMode || 'team')
   const joined = state.experiences?.challengeJoined
+  const activeChallenge = challenges.find(item => item.id === joined)
   return <div className="experience-page challenges-page">
     <PageTitle eyebrow={t('CHALLENGES · HACKATHON · STARTUP', 'THỬ THÁCH · HACKATHON · STARTUP')} title={t('Put your skills to work on open challenges.', 'Vận dụng kỹ năng vào những thử thách mở.')} description={t('Short, team-friendly experiences based on business and community problems.', 'Trải nghiệm ngắn hạn, phù hợp làm nhóm và gắn với bài toán doanh nghiệp, cộng đồng.')} action={<Badge tone="approved"><Rocket size={12}/>{t('OPEN FOR PARTICIPATION', 'ĐANG NHẬN ĐĂNG KÝ')}</Badge>} />
-    <div className="challenge-intro"><div><span className="challenge-intro-icon"><Sparkles size={19}/></span><div><b>{t('Choose your way to take part', 'Chọn cách bạn muốn tham gia')}</b><small>{t('Join solo to explore an idea, or bring your Team Up crew to build together.', 'Tham gia cá nhân để thử ý tưởng hoặc rủ nhóm Team Up cùng phát triển sản phẩm.')}</small></div></div><div className="challenge-mode"><button className={mode === 'solo' ? 'selected' : ''} onClick={() => setMode('solo')}>{t('Solo', 'Cá nhân')}</button><button className={mode === 'team' ? 'selected' : ''} onClick={() => setMode('team')}>{t('With my team', 'Cùng nhóm')}</button></div></div>
+    <div className="challenge-intro"><div><span className="challenge-intro-icon"><Sparkles size={19}/></span><div><b>{t('Choose your way to take part', 'Chọn cách bạn muốn tham gia')}</b><small>{t('Join solo to explore an idea, or bring your Team Up crew to build together.', 'Tham gia cá nhân để thử ý tưởng hoặc rủ nhóm Team Up cùng phát triển sản phẩm.')}</small></div></div><div className="challenge-mode"><button className={mode === 'solo' ? 'selected' : ''} onClick={() => { setMode('solo'); updateExperiences({ challengeMode: 'solo' }) }}>{t('Solo', 'Cá nhân')}</button><button className={mode === 'team' ? 'selected' : ''} onClick={() => { setMode('team'); updateExperiences({ challengeMode: 'team' }) }}>{t('With my team', 'Cùng nhóm')}</button></div></div>
     {joined && <div className="challenge-joined"><CheckCircle2 size={17}/><span><b>{t('You are registered.', 'Bạn đã đăng ký tham gia.')}</b> {t('Open Team Up to continue your work.', 'Mở Team Up để tiếp tục làm việc.')}</span><Link to="/app/team-up">{t('Go to Team Up', 'Mở Team Up')} <ArrowRight size={13}/></Link></div>}
     <div className="challenge-grid">{challenges.map((item, index) => { const registered = joined === item.id; return <article className={`challenge-card panel challenge-${index}`} key={item.id}><div className="challenge-card-top"><span className="challenge-category">{t(item.category, ({'SUSTAINABLE BUSINESS':'Kinh doanh bền vững','AI FOR GOOD':'AI vì cộng đồng','REAL-WORLD BUSINESS':'Bài toán doanh nghiệp thực tế'}[item.category]))}</span><span className="challenge-open-dot">{t('OPEN', 'ĐANG MỞ')}</span></div><div className="challenge-art"><span>{index === 0 ? '✳' : index === 1 ? '✦' : '↗'}</span><div><i/><i/><i/></div></div><div className="challenge-card-body"><small>{item.org}</small><h2>{language === 'vi' ? item.titleVi : item.titleEn}</h2><div className="challenge-meta"><span><Users size={13}/>{language === 'vi' ? (item.type === 'Solo or team' ? mode === 'solo' ? 'Cá nhân' : 'Cá nhân hoặc nhóm' : 'Nhóm 3–5 người') : (item.type === 'Solo or team' ? mode === 'solo' ? 'Solo' : 'Solo or team' : 'Team of 3–5')}</span><span><Clock3 size={13}/>{item.duration}</span></div><div className="challenge-reward"><Award size={15}/>{language === 'vi' ? item.prizeVi : item.prizeEn}</div><div className="challenge-card-footer"><span><CalendarDays size={14}/>{language === 'vi' ? item.deadlineVi : item.deadlineEn}</span><button className={registered ? 'registered' : ''} onClick={() => updateExperiences({ challengeJoined: registered ? '' : item.id, challengeMode: mode })}>{registered ? <><Check size={14}/>{t('Registered', 'Đã đăng ký')}</> : <>{t('Join challenge', 'Tham gia thử thách')}<ArrowRight size={14}/></>}</button></div></div></article> })}</div>
+    {activeChallenge && <ChallengeWorkspace key={activeChallenge.id} challenge={activeChallenge} mode={state.experiences?.challengeMode || mode}/>}
     <div className="challenge-guidance"><ShieldCheck size={16}/><span>{t('Challenge briefs are simulations for learning. Any external submission or public release should be reviewed by a mentor first.', 'Đề bài thử thách được mô phỏng nhằm phục vụ học tập. Hãy nhờ mentor duyệt trước khi gửi ra ngoài hoặc công bố công khai.')}</span></div>
   </div>
+}
+
+function ChallengeWorkspace({ challenge, mode }) {
+  const { state, language, t, updateExperiences, notify, addActivity } = useApp()
+  const stored = state.experiences?.challengeWork?.[challenge.id] || {}
+  const [draft, setDraft] = React.useState({ userNeed: '', solution: '', prototype: '', successMetric: '', ...stored })
+  function update(field, value) { setDraft(current => ({ ...current, [field]: value })) }
+  function save(submit = false) {
+    const submission = { ...draft, status: submit ? 'Submitted' : 'Draft', updatedAt: new Date().toISOString(), participantMode: mode }
+    updateExperiences({ challengeWork: { ...(state.experiences?.challengeWork || {}), [challenge.id]: submission } })
+    if (submit) {
+      const title = language === 'vi' ? challenge.titleVi : challenge.titleEn
+      notify(language === 'vi' ? 'Đã nộp bài thử thách' : 'Challenge entry submitted', language === 'vi' ? `${title} đã được lưu trong workspace mô phỏng.` : `${title} is saved in your demo workspace.`)
+      addActivity(language === 'vi' ? `Đã nộp bài: ${title}` : `Challenge submitted: ${title}`, language === 'vi' ? 'Đã lưu bài làm trong workspace.' : 'Entry saved in the challenge workspace.', 'send')
+    }
+  }
+  const submitted = stored.status === 'Submitted'
+  return <section className="challenge-workspace panel"><div className="challenge-workspace-heading"><div><small>{t('YOUR CHALLENGE WORKSPACE','WORKSPACE THỬ THÁCH CỦA BẠN')}</small><h2>{language === 'vi' ? challenge.titleVi : challenge.titleEn}</h2><p>{t('Develop a concise, evidence-backed entry. Save a draft as you work, then submit it when your team is ready.','Phát triển bài làm ngắn gọn, có minh chứng. Lưu bản nháp trong lúc làm và nộp khi nhóm đã sẵn sàng.')}</p></div><Badge tone={submitted?'submitted':'in-progress'}>{submitted?t('SUBMITTED','ĐÃ NỘP'):t('DRAFT','BẢN NHÁP')}</Badge></div>
+    {mode==='team'&&!state.experiences?.teamJoined&&<div className="challenge-team-nudge"><Users size={15}/><span>{t('Working as a team? Set up your roles in Team Up first.','Bạn đang tham gia theo nhóm? Hãy thiết lập vai trò trong Team Up trước.')}</span><Link to="/app/team-up">{t('Open Team Up','Mở Team Up')} <ArrowRight size={13}/></Link></div>}
+    <div className="challenge-work-meta"><span><Users size={14}/>{mode==='solo'?t('Individual entry','Bài dự thi cá nhân'):state.experiences?.teamJoined?state.experiences.teamName:t('Team entry','Bài dự thi nhóm')}</span><span><Clock3 size={14}/>{challenge.duration}</span></div>
+    <div className="challenge-entry-grid"><label>{t('Problem and user','Vấn đề và người dùng')}<textarea value={draft.userNeed} onChange={event=>update('userNeed',event.target.value)} placeholder={t('Who has the problem, and what evidence shows it matters?','Ai đang gặp vấn đề và minh chứng nào cho thấy vấn đề này quan trọng?')} rows={3}/></label><label>{t('Proposed solution','Giải pháp đề xuất')}<textarea value={draft.solution} onChange={event=>update('solution',event.target.value)} placeholder={t('Describe your idea and why it could help.','Mô tả ý tưởng và lý do giải pháp có thể hữu ích.')} rows={3}/></label><label>{t('Prototype or experiment','Prototype hoặc thử nghiệm')}<textarea value={draft.prototype} onChange={event=>update('prototype',event.target.value)} placeholder={t('What can you build or test in the time available?','Nhóm có thể xây dựng hoặc thử nghiệm điều gì trong thời gian hiện có?')} rows={3}/></label><label>{t('Success measure','Chỉ số thành công')}<textarea value={draft.successMetric} onChange={event=>update('successMetric',event.target.value)} placeholder={t('Choose one signal that would show your solution is working.','Chọn một dấu hiệu cho thấy giải pháp đang có hiệu quả.')} rows={3}/></label></div>
+    <div className="challenge-workspace-footer"><small>{t('Saved locally in this browser · Demo challenge, no external submission','Lưu trong trình duyệt này · Thử thách mô phỏng, chưa gửi ra bên ngoài')}</small><div><button className="button outline small" onClick={()=>save(false)}>{t('Save draft','Lưu bản nháp')}</button><button className="button primary small" disabled={!draft.userNeed.trim()||!draft.solution.trim()||!draft.successMetric.trim()} onClick={()=>save(true)}>{submitted?t('Update submission','Cập nhật bài nộp'):t('Submit entry','Nộp bài')} <ArrowRight size={14}/></button></div></div>
+  </section>
 }

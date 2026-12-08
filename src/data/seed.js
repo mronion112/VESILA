@@ -1,6 +1,7 @@
 export const initialState = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   role: 'Student',
+  premium: { active: false, planId: 'free', purchasedAt: null, expiresAt: null, history: [] },
   demoTime: '2026-11-27T09:00:00.000Z',
   student: { name: 'Nguyễn Minh Anh', englishName: 'Minh Anh', major: 'International Business', university: 'Demo University', position: 'Business Development Intern', department: 'Business Development', mentor: 'Nguyễn Hoàng Nam', entryScore: 68, requiredScore: 40, competency: 72, progress: 45, onboardingComplete: true },
   assessment: { score: 68, passed: true, taken: true },
@@ -39,7 +40,7 @@ export const initialState = {
   customization: { program: 'GreenBite – Thailand Market Expansion', duration: 12, threshold: 40, competencies: ['Market Research', 'Lead Generation', 'Business Communication', 'Business Process'], company: 'GreenBite', rubric: 'Standard BD rubric', position: 'Business Development Intern', department: 'Business Development', jobDescription: 'Support market expansion through research, partner qualification, and clear business recommendations.', welcomeMessage: 'Welcome to GreenBite. We’re excited to have you on the team. Ask questions early, share your thinking, and treat every deliverable as a chance to learn.', values: 'Customer first · Be curious · Own the outcome · Work as one team', workingAgreements: 'Share progress before deadlines. Flag blockers early. Keep external communication professional. Have your mentor review outbound messages.', mentorName: 'Nguyễn Hoàng Nam', mentorContact: 'mentor@greenbite.demo', rubricWeights: [35,15,15,25,10], roadmapTitles: ['Company onboarding & products','Define the market question','Customer & market research','Qualify target partners','Cross-functional collaboration','Partner outreach','Business conversations','Shape the pilot','Build the business proposal','Review & improve','Prepare the handover','Final presentation & portfolio'] },
   assistantMessages: [],
   scenarioResponses: {},
-  experiences: { teamJoined: false, teamRole: 'Marketing', teamName: 'GreenBite Launch Crew', challengeJoined: '', interviewHistory: [] }
+  experiences: { teamJoined: false, teamRole: 'Marketing', teamName: 'GreenBite Launch Crew', missionStarted: false, missionStage: 0, missionUpdates: [], workplaceArtifacts: [], challengeJoined: '', challengeMode: 'team', challengeWork: {}, interviewHistory: [] }
 }
 
 export const competencies = [
