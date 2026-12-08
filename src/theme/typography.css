@@ -1,7 +1,7 @@
 /* Frontend typography configuration: update these two families to restyle the app. */
 :root {
-  --vesila-font-body: 'DM Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --vesila-font-display: 'Manrope', 'DM Sans', sans-serif;
+  --vesila-font-body: 'DM Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vesila-font-display: 'Manrope', 'DM Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
 body,
