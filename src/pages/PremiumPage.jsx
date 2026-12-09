@@ -9,8 +9,8 @@ const featureIcons = { building: Building2, users: Users, mic: Mic2, rocket: Roc
 const valueTranslations = {
   'Bản demo': 'Demo', 'Cơ bản': 'Basic', 'Đầy đủ': 'Full', 'Chuyên sâu': 'In-depth',
   'Tối đa 2': 'Up to 2', 'Đầy đủ theo vai trò': 'Role-based', 'Nâng cao': 'Advanced',
-  'Trải nghiệm': 'Trial', 'Giới hạn': 'Limited', 'Chi tiết': 'Detailed', 'Rất thấp': 'Very low',
-  'Cao': 'High', 'Không giới hạn': 'Unlimited', 'Mẫu': 'Sample', '1 lần/bài': '1 per task',
+  'Trải nghiệm': 'Trial', 'Giới hạn': 'Limited', 'Chi tiết': 'Detailed', 'Rất thấp': 'Very low', 'Thấp': 'Low',
+  'Cao': 'High', 'Không giới hạn': 'Unlimited', 'Mẫu': 'Sample', 'Theo vị trí': 'Role-based', '1 lần/bài': '1 per task',
   '2 lần/bài': '2 per task', '3 lần/bài': '3 per task', 'Tóm tắt': 'Summary', 'Cơ bản': 'Basic'
 }
 

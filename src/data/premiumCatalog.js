@@ -24,6 +24,7 @@ export const premiumComparison = [
     ['AI Mentor – Hướng dẫn nghiệp vụ', 'AI Mentor – Work guidance', ['Giới hạn', 'Cơ bản', 'Nâng cao', 'Chuyên sâu']],
     ['AI Colleagues – Đồng nghiệp ảo', 'AI Colleagues – Virtual coworkers', ['—', '—', '✓', '✓']],
     ['AI Evaluator – Đánh giá công việc', 'AI Evaluator – Work evaluation', ['Mẫu', 'Cơ bản', 'Chi tiết', 'Chuyên sâu']],
+    ['Phỏng vấn mô phỏng AI', 'AI mock interview', ['—', '—', 'Theo vị trí', 'Chuyên sâu']],
     ['Hạn mức tương tác AI', 'AI interaction limit', ['Rất thấp', 'Thấp', 'Cao', 'Không giới hạn']]
   ]},
   { sectionVi: 'ĐÁNH GIÁ NĂNG LỰC', sectionEn: 'SKILLS & PERFORMANCE', rows: [

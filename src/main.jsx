@@ -4,8 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import { AppProvider } from './context/AppContext.jsx'
 import './styles.css'
-import './theme/colors.css'
-import './theme/typography.css'
+import './theme/designConfig.css'
 
 if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android-app')
 

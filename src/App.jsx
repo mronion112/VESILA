@@ -18,7 +18,7 @@ const ChallengesPage = React.lazy(() => import('./pages/ExperiencePages.jsx').th
 
 const studentNav = [
   { label: 'LEARNING SPACE', items: [['Overview', '/app', LayoutDashboard], ['Virtual Enterprise', '/app/enterprise', Building2]] },
-  { label: 'PERSONAL GROWTH', items: [['My projects', '/app/projects', FolderKanban], ['Work calendar', '/app/calendar', CalendarDays], ['Notifications', '/app/notifications', Bell], ['Team Up', '/app/team-up', Users], ['Challenges', '/app/events', Rocket]] },
+  { label: 'PERSONAL GROWTH', items: [['My projects', '/app/projects', FolderKanban], ['Work calendar', '/app/calendar', CalendarDays], ['Notifications', '/app/notifications', Bell], ['Mock interview', '/app/interview', Mic2], ['Team Up', '/app/team-up', Users], ['Challenges', '/app/events', Rocket]] },
   { label: 'UTILITIES', items: [['My Portfolio', '/app/portfolio', Award], ['Profile & Settings', '/app/profile', Settings], ['Membership plans', '/app/premium', Sparkles], ['Career Programs', '/app/careers', BriefcaseBusiness], ['Help & Support', '/app/help', CircleHelp]] }
 ]
 const mentorNav = [
@@ -30,7 +30,7 @@ const orgNav = [
 ]
 
 function AppShell() {
-  const { state, setRole, advanceDays, reset, resetClock, language, setLanguage, t, isPremium, setToast } = useApp()
+  const { state, setRole, advanceDays, reset, resetClock, language, setLanguage, t, isPremium, hasPremiumAccess, setToast } = useApp()
   const location = useLocation(), navigate = useNavigate()
   const [menuOpen, setMenuOpen] = React.useState(false), [demoOpen, setDemoOpen] = React.useState(false), [demoToolsOpen, setDemoToolsOpen] = React.useState(false), [search, setSearch] = React.useState(''), searchInputRef = React.useRef(null)
   const nav = state.role === 'Student' ? studentNav : state.role === 'Mentor' ? mentorNav : orgNav
@@ -60,7 +60,7 @@ function AppShell() {
       <div className="sidebar-top"><Link to="/app" className="brand-link"><Logo/></Link><button className="icon-button mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       {state.role !== 'Student' && <div className="org-switch"><div className="org-logo">G</div><span><b>GreenBite</b><small>Thailand expansion</small></span><ChevronDown size={14}/></div>}
       <div className="sidebar-scroll">{nav.map(group => {
-        const links = group.items.map(([label, to, Icon]) => <NavLink key={label} to={to} end={to === '/app'} onClick={() => setMenuOpen(false)} className={({ isActive }) => `nav-link ${isActive || (to === '/app/mentor' && active.startsWith('/app/mentor')) ? 'active' : ''}`}><Icon size={17}/><span>{t(label)}</span>{label === 'Notifications' && unread > 0 && <span className="nav-count">{unread}</span>}</NavLink>)
+        const links = group.items.map(([label, to, Icon]) => <NavLink key={label} to={to} end={to === '/app'} onClick={() => setMenuOpen(false)} className={({ isActive }) => `nav-link ${isActive || (to === '/app/mentor' && active.startsWith('/app/mentor')) ? 'active' : ''}`}><Icon size={17}/><span>{t(label)}</span>{label === 'Mock interview' && !hasPremiumAccess('interview') && <LockKeyhole size={12} aria-label={t('Premium feature','Tính năng Premium')}/>}{label === 'Notifications' && unread > 0 && <span className="nav-count">{unread}</span>}</NavLink>)
         return group.collapsed
           ? <details className="nav-group nav-group-expandable" key={group.label}><summary className="nav-label">{t(group.label)} <ChevronDown size={13}/></summary>{links}</details>
           : <div className="nav-group" key={group.label}><div className="nav-label">{t(group.label)}</div>{links}</div>

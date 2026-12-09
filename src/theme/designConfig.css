@@ -1,0 +1,213 @@
+/*
+ * VESILA frontend design configuration.
+ * Colors: edit the --vesila-* palette values below.
+ * Fonts: edit --vesila-font-body and --vesila-font-display.
+ * Text sizes: edit --vesila-font-size-*; each token updates all of its uses.
+ */
+:root {
+  /* ===== COLOR PALETTE ===== */
+  --vesila-navy: #102d63;
+  --vesila-navy-deep: #0a214d;
+  --vesila-blue: #2864e8;
+  --vesila-blue-hover: #1e53ce;
+  --vesila-blue-strong: #164cc4;
+  --vesila-blue-soft: #e9f0ff;
+  --vesila-green: #26c68b;
+  --vesila-green-soft: #e8f8f1;
+  --vesila-ink: #172847;
+  --vesila-muted: #71809c;
+  --vesila-line: #e2e9f4;
+  --vesila-background: #f4f7fc;
+  --vesila-surface: #ffffff;
+  --vesila-surface-soft: #f6f8fc;
+  --vesila-amber: #f4bd43;
+  --vesila-hero-start: #2864e8;
+  --vesila-hero-end: #1e53ce;
+  --vesila-hero-text: #f7faff;
+  --vesila-hero-muted: #e1ebff;
+  --vesila-hero-highlight: #b8f4da;
+  --vesila-it: #2864e8;
+  --vesila-marketing: #8b67d5;
+  --vesila-mentor-surface: #f8faff;
+  --ink: var(--vesila-ink);
+  --muted: var(--vesila-muted);
+  --line: var(--vesila-line);
+  --blue: var(--vesila-blue);
+  --navy: var(--vesila-navy);
+  --light: var(--vesila-background);
+  --green: var(--vesila-green);
+  --shadow: 0 8px 24px color-mix(in srgb, var(--vesila-navy) 8%, transparent);
+
+  /* ===== FONT FAMILIES ===== */
+  --vesila-font-body: 'Roboto', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vesila-font-display: 'Oswald', 'Roboto', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+  --vesila-font-base-size: 16px;
+
+  /* ===== FONT SIZES (rem; based on font base size) ===== */
+  /* Change the base size to scale all text. Edit a size token for a local adjustment. */
+  --vesila-font-size-0: 0;
+  --vesila-font-size-8: 0.5rem; /* 8px at 16px base */
+  --vesila-font-size-9: 0.5625rem; /* 9px at 16px base */
+  --vesila-font-size-10: 0.625rem; /* 10px at 16px base */
+  --vesila-font-size-11: 0.6875rem; /* 11px at 16px base */
+  --vesila-font-size-12: 0.75rem; /* 12px at 16px base */
+  --vesila-font-size-13: 0.8125rem; /* 13px at 16px base */
+  --vesila-font-size-14: 0.875rem; /* 14px at 16px base */
+  --vesila-font-size-14-3: 0.89375rem; /* 14.3px at 16px base */
+  --vesila-font-size-15: 0.9375rem; /* 15px at 16px base */
+  --vesila-font-size-15-4: 0.9625rem; /* 15.4px at 16px base */
+  --vesila-font-size-16-5: 1.03125rem; /* 16.5px at 16px base */
+  --vesila-font-size-17-6: 1.1rem; /* 17.6px at 16px base */
+  --vesila-font-size-18-7: 1.16875rem; /* 18.7px at 16px base */
+  --vesila-font-size-19-8: 1.2375rem; /* 19.8px at 16px base */
+  --vesila-font-size-20-9: 1.30625rem; /* 20.9px at 16px base */
+  --vesila-font-size-22: 1.375rem; /* 22px at 16px base */
+  --vesila-font-size-23-1: 1.44375rem; /* 23.1px at 16px base */
+  --vesila-font-size-24-2: 1.5125rem; /* 24.2px at 16px base */
+  --vesila-font-size-25-3: 1.58125rem; /* 25.3px at 16px base */
+  --vesila-font-size-26-4: 1.65rem; /* 26.4px at 16px base */
+  --vesila-font-size-27-5: 1.71875rem; /* 27.5px at 16px base */
+  --vesila-font-size-28-6: 1.7875rem; /* 28.6px at 16px base */
+  --vesila-font-size-29-7: 1.85625rem; /* 29.7px at 16px base */
+  --vesila-font-size-30-8: 1.925rem; /* 30.8px at 16px base */
+  --vesila-font-size-31-9: 1.99375rem; /* 31.9px at 16px base */
+  --vesila-font-size-33: 2.0625rem; /* 33px at 16px base */
+  --vesila-font-size-34-1: 2.13125rem; /* 34.1px at 16px base */
+  --vesila-font-size-35-2: 2.2rem; /* 35.2px at 16px base */
+  --vesila-font-size-37-4: 2.3375rem; /* 37.4px at 16px base */
+  --vesila-font-size-38-5: 2.40625rem; /* 38.5px at 16px base */
+  --vesila-font-size-39-6: 2.475rem; /* 39.6px at 16px base */
+  --vesila-font-size-42-9: 2.68125rem; /* 42.9px at 16px base */
+  --vesila-font-size-48-4: 3.025rem; /* 48.4px at 16px base */
+  --vesila-font-size-250: 15.625rem; /* 250px at 16px base */
+  --vesila-font-size-fluid-hero: clamp(2.68125rem, 5vw, 4.125rem);
+  --vesila-font-size-fluid-36-43-52: clamp(2.25rem, 4.3vw, 3.25rem);
+  --vesila-font-size-fluid-36-45-55: clamp(2.25rem, 4.5vw, 3.4375rem);
+  --vesila-font-size-fluid-37-45-56: clamp(2.3125rem, 4.5vw, 3.5rem);
+  --vesila-font-size-fluid-35-8-48: clamp(2.1875rem, 8vw, 3rem);
+  --vesila-font-size-fluid-34-10-42: clamp(2.125rem, 10vw, 2.625rem);
+}
+
+html { font-size: var(--vesila-font-base-size); }
+
+/* Apply palette tokens to the interface. */
+body,
+.landing,
+.app-shell {
+  background: var(--vesila-background);
+  color: var(--vesila-ink);
+}
+.sidebar {
+  color: #e8efff;
+  background: var(--vesila-navy);
+  border-color: var(--vesila-navy-deep);
+}
+.sidebar-top,
+.profile-switch {
+  color: #f4f7ff;
+  background: var(--vesila-navy);
+  border-color: #274477;
+}
+.sidebar .brand,
+.sidebar .brand-sub,
+.sidebar .org-switch b,
+.sidebar .profile-switch b { color: #f4f7ff; }
+.sidebar .brand-mark { background: var(--vesila-blue); box-shadow: none; }
+.sidebar .org-switch { border-color: #294879; background: #15366e; }
+.sidebar .org-switch small,
+.sidebar .profile-switch small { color: #aebfe0; }
+.sidebar .org-logo { color: #fff; background: #1c4788; }
+.sidebar .nav-label { color: #91a8d0; }
+.sidebar .nav-link { color: #c4d1e9; }
+.sidebar .nav-link:hover { color: #fff; background: #1a3a74; }
+.sidebar .nav-link.active { color: #fff; background: var(--vesila-blue); }
+.sidebar .sidebar-promo { border-color: #294879; color: #eaf0ff; background: #17366b; }
+.sidebar .sidebar-promo p { color: #b6c6e1; }
+.sidebar .sidebar-promo a { color: #81b0ff; }
+.sidebar .promo-icon { color: #bcd2ff; background: #244987; }
+.main-shell { background: var(--vesila-background); }
+.topbar { color: var(--vesila-ink); background: var(--vesila-surface); }
+.demo-toolbar { background: #edf3ff; }
+.button.primary { background: var(--vesila-blue); }
+.button.primary:hover { background: var(--vesila-blue-hover); }
+.nav-link.active,
+.enterprise-tabs button.active,
+.filter-tabs button.selected { color: var(--vesila-blue); }
+.nav-link.active { background: var(--vesila-blue-soft); }
+.progress-track span.blue { background: var(--vesila-blue); }
+.badge.approved,
+.badge.in-progress { color: #14865f; background: var(--vesila-green-soft); }
+.landing-nav-refresh { background: color-mix(in srgb, var(--vesila-background) 90%, white); }
+.landing-nav-refresh .brand-mark { background: var(--vesila-blue); }
+.hero-refresh { background: var(--vesila-background); }
+.hero-copy-refresh .eyebrow-dot { background: var(--vesila-green); }
+.hero-refresh .button.primary,
+.landing-cta-refresh { background: var(--vesila-navy); }
+.landing-cta-refresh .button.white { color: var(--vesila-navy); }
+.proof-icon.mint,
+.journey-icon.blue,
+.feature-icon.green { color: #168960; background: var(--vesila-green-soft); }
+.feature-card:hover { border-color: color-mix(in srgb, var(--vesila-blue) 35%, white); }
+.hero-copy-refresh {
+  background: linear-gradient(120deg, var(--vesila-hero-start), var(--vesila-hero-end));
+  border-color: color-mix(in srgb, var(--vesila-hero-end) 80%, white);
+}
+.hero-copy-refresh h1 { color: var(--vesila-hero-text); }
+.hero-copy-refresh h1 em { color: var(--vesila-hero-highlight); }
+.hero-copy-refresh > p { color: var(--vesila-hero-muted); }
+.hero-copy-refresh .hero-trust-row { color: var(--vesila-hero-muted); }
+.mentor-track-icon.it { color: var(--vesila-it); background: var(--vesila-blue-soft); }
+.mentor-track-icon.marketing { color: var(--vesila-marketing); background: #f2edff; }
+.mentor-job-output { background: var(--vesila-mentor-surface); }
+.assistant-message-mode { color: var(--vesila-muted); }
+.pdf-welcome-hero { border-color: var(--vesila-blue-hover); background: linear-gradient(115deg, var(--vesila-blue), var(--vesila-blue-hover)); }
+.pdf-today-card { border-color: var(--vesila-blue); }
+.pdf-roadmap-link,.pdf-section-icon,.pdf-week>span.active { color: var(--vesila-blue); }
+.pdf-week>span.active,.pdf-progress-ring { border-top-color: var(--vesila-blue); border-right-color: var(--vesila-blue); }
+.pdf-space-grid>div { background: var(--vesila-blue-soft); }
+.cw-live i,
+.cw-metric-icon.mint,
+.cw-purpose-icon,
+.cw-dept-avatar,
+.cw-member-contact svg { color: var(--vesila-green); }
+.cw-nav button.active,
+.cw-drive-categories button.active,
+.cw-mail-filters button.active { color: var(--vesila-blue); }
+.cw-nav button.active { border-color: color-mix(in srgb, var(--vesila-blue) 25%, white); background: var(--vesila-blue-soft); }
+.cw-department-hero,
+.cw-event-brief-head,
+.cw-overall-score { background: linear-gradient(120deg, var(--vesila-navy), #1b4d91); }
+
+/* Apply shared body and heading fonts. */
+body,
+button,
+input,
+textarea,
+select,
+.landing {
+  font-family: var(--vesila-font-body);
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.brand,
+.page-title h1,
+.section-heading h2,
+.landing h1,
+.landing h2,
+.landing h3 {
+  font-family: var(--vesila-font-display);
+}
+
+/* Keep chart labels connected to the shared type-size settings. */
+.recharts-cartesian-axis-tick-value {
+  font-size: var(--vesila-font-size-10) !important;
+}
+.recharts-tooltip-wrapper,
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  font-size: var(--vesila-font-size-11) !important;
+}

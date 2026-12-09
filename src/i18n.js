@@ -1,5 +1,5 @@
 const viCopy = {
-  'AI Interview': 'Phỏng vấn AI', 'Challenges': 'Thử thách', 'Team Up': 'Team up',
+  'AI Interview': 'Phỏng vấn AI', 'Mock interview': 'Phỏng vấn mô phỏng', 'Premium feature': 'Tính năng Premium', 'Challenges': 'Thử thách', 'Team Up': 'Team up',
   'LEARNING SPACE': 'KHÔNG GIAN HỌC TẬP', 'PERSONAL GROWTH': 'PHÁT TRIỂN CÁ NHÂN', 'UTILITIES': 'TIỆN ÍCH',
   'My projects': 'Dự án của tôi', 'Work calendar': 'Lịch', 'Career Programs': 'Chương trình tuyển dụng', 'Membership plans': 'Các gói thành viên', 'Help & Support': 'Trợ giúp', 'STUDENT MODE': 'CHẾ ĐỘ SINH VIÊN',
   'University': 'Trường đại học', 'Major': 'Ngành học', 'Program': 'Chương trình', 'Entry assessment': 'Đánh giá đầu vào', 'Program duration': 'Thời lượng chương trình', 'Passed': 'Đạt', 'Needs retry': 'Cần thử lại', 'Reset demo workspace': 'Đặt lại workspace demo', 'Full name': 'Họ và tên', 'Edit your details': 'Chỉnh sửa thông tin', 'LEARNER PROFILE': 'HỒ SƠ HỌC VIÊN',

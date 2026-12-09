@@ -1,7 +1,7 @@
 /* Frontend typography configuration: update these two families to restyle the app. */
 :root {
-  --vesila-font-body: 'DM Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --vesila-font-display: 'Manrope', 'DM Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vesila-font-body: 'Roboto', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vesila-font-display: 'Oswald', 'Roboto', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
 body,
@@ -13,6 +13,12 @@ select,
   font-family: var(--vesila-font-body);
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
 .brand,
 .page-title h1,
 .section-heading h2,
