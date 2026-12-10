@@ -1537,17 +1537,6 @@
 .cw-open-full-mentor { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 0 9px; color: var(--vesila-blue); font-size: var(--vesila-font-size-11); font-weight: 700; }
 .cw-assignment-summary { align-self: start; }
 
-.vesila-dark-mode { --vesila-ink: #e6edfa; --vesila-muted: #a8b7d2; --vesila-line: #2b4267; --vesila-background: #0b1930; --vesila-surface: #122440; --vesila-blue-soft: #1a3765; }
-.vesila-dark-mode body, .vesila-dark-mode .app-shell, .vesila-dark-mode .main-shell, .vesila-dark-mode .page-content { color: var(--vesila-ink); background: var(--vesila-background); }
-.vesila-dark-mode .topbar, .vesila-dark-mode .panel, .vesila-dark-mode .reference-filter-bar,
-.vesila-dark-mode .reference-month, .vesila-dark-mode .reference-day-card, .vesila-dark-mode .reference-upcoming-card,
-.vesila-dark-mode .reference-career-card, .vesila-dark-mode .reference-personal-card, .vesila-dark-mode .reference-project-card,
-.vesila-dark-mode .reference-roadmap, .vesila-dark-mode .reference-deliverables, .vesila-dark-mode .reference-faq-panel,
-.vesila-dark-mode .reference-support-card, .vesila-dark-mode .reference-calendar-toolbar { color: var(--vesila-ink); background: var(--vesila-surface); border-color: var(--vesila-line); }
-.vesila-dark-mode .cw-inline-mentor, .vesila-dark-mode .cw-task-board, .vesila-dark-mode .cw-selected-assignment { color: var(--vesila-ink); background: var(--vesila-surface); }
-.vesila-dark-mode .search-box, .vesila-dark-mode .student-topbar .icon-button, .vesila-dark-mode .student-topbar .top-notify,
-.vesila-dark-mode .student-topbar .student-help-button, .vesila-dark-mode .language-setting-options button { background: var(--vesila-surface); color: var(--vesila-ink); border-color: var(--vesila-line); }
-
 @media (max-width: 1050px) {
   .reference-project-grid { grid-template-columns: minmax(0,1.45fr) minmax(210px,.8fr); }
   .reference-career-card { grid-template-columns: 42px minmax(0,1fr) auto; padding: 12px; }

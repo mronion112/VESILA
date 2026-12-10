@@ -48,7 +48,8 @@ export function openPrintPdf(title, content, { landscape = false } = {}) {
           .print-toolbar button { padding: 10px 16px; border: 0; border-radius: 8px; color: #102f5e; background: #fff; font-weight: 700; cursor: pointer; }
           .print-sheet { max-width: 920px; min-height: 800px; margin: 24px auto; padding: 44px; background: #fff; box-shadow: 0 12px 36px #102f5e20; }
           .print-brand { display: flex; align-items: center; gap: 10px; color: #163766; font-size:var(--vesila-font-size-14-3); font-weight: 800; letter-spacing: .12em; }
-          .print-brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; color: #fff; background: #2864e8; font-size:var(--vesila-font-size-19-8); }
+          .print-brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 0; background: transparent; }
+          .print-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
           .print-kicker { margin: 30px 0 8px; color: #2864e8; font-size:var(--vesila-font-size-11); font-weight: 800; letter-spacing: .16em; }
           .print-sheet h1 { margin: 0; color: #102747; font-size:var(--vesila-font-size-35-2); line-height: 1.15; }
           .print-subtitle { margin: 8px 0 22px; color: #63748e; font-size:var(--vesila-font-size-15-4); }

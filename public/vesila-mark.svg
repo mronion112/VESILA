@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="wing" x1="12" y1="78" x2="86" y2="17" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#285EE4"/>
+      <stop offset="1" stop-color="#10B9C9"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="20" y1="20" x2="78" y2="82" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3264F0"/>
+      <stop offset=".54" stop-color="#167DDE"/>
+      <stop offset="1" stop-color="#10C2CE"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#wing)">
+    <path d="M7 9c10 5 21 8 30 16 5 5 9 11 11 18-6-2-10-5-14-9-7-6-15-8-21-12C9 19 7 14 7 9Z"/>
+    <path d="M13 29c9 3 18 5 24 12 5 5 8 11 9 17-5-1-9-4-12-7-5-5-12-7-17-10-3-3-4-7-4-12Z"/>
+    <path d="M20 48c7 2 14 4 19 9 4 4 6 9 6 14-5-1-8-3-11-6-4-3-9-5-12-9-1-2-2-5-2-8Z"/>
+    <path d="M93 9c-10 5-21 8-30 16-5 5-9 11-11 18 6-2 10-5 14-9 7-6 15-8 21-12 4-3 6-8 6-13Z"/>
+    <path d="M87 29c-9 3-18 5-24 12-5 5-8 11-9 17 5-1 9-4 12-7 5-5 12-7 17-10 3-3 4-7 4-12Z"/>
+    <path d="M80 48c-7 2-14 4-19 9-4 4-6 9-6 14 5-1 8-3 11-6 4-3 9-5 12-9 1-2 2-5 2-8Z"/>
+  </g>
+  <path d="M13 10c14 7 27 12 34 25l11 20c3 6 2 11-2 17l-8 11c-4 6-1 13 6 14 7 1 13-5 10-12-1-4-4-8-7-14L47 49c-4-9-3-16 3-23 8-9 20-12 37-16" stroke="url(#ribbon)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M54 78c-3 4-4 6-2 8 2 3 7 2 8-1 1-2-1-4-6-7Z" fill="#fff"/>
+</svg>

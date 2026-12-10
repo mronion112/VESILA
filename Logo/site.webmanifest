@@ -1,0 +1,26 @@
+{
+  "name": "VESILA — Virtual Enterprise Simulation Lab",
+  "short_name": "VESILA",
+  "description": "Virtual Enterprise Simulation Lab",
+  "icons": [
+    {
+      "src": "/assets/app-icon-square-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "display": "standalone"
+}

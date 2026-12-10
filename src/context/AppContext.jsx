@@ -22,6 +22,10 @@ export function AppProvider({ children }) {
       return navigator.language?.toLowerCase().startsWith('vi') ? 'vi' : 'en'
     } catch { return 'vi' }
   })
+  const [theme, setThemeState] = useState(() => {
+    try { return localStorage.getItem('vesila-theme') === 'dark' ? 'dark' : 'light' }
+    catch { return 'light' }
+  })
   useEffect(() => { saveDemoState(state) }, [state])
   useEffect(() => {
     let active = true
@@ -31,11 +35,17 @@ export function AppProvider({ children }) {
     return () => { active = false }
   }, [])
   useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
+  useEffect(() => {
+    document.documentElement.classList.toggle('vesila-dark-mode', theme === 'dark')
+    document.documentElement.style.colorScheme = theme
+    try { localStorage.setItem('vesila-theme', theme) } catch { /* Theme choice is optional. */ }
+  }, [theme])
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(''), 3000); return () => clearTimeout(id) }, [toast])
 
   const notify = (title, body = 'Your demo workspace has been updated.') => setState(s => ({ ...s, notifications: [{ id: Date.now(), title, body, time: 'Just now', unread: true }, ...s.notifications] }))
   const setRole = role => setState(s => ({ ...s, role }))
   const setLanguage = value => setLanguageState(value === 'vi' ? 'vi' : 'en')
+  const toggleTheme = () => setThemeState(current => current === 'dark' ? 'light' : 'dark')
   const t = (english, vietnamese) => translate(english, vietnamese, language)
   const planRank = { discovery: 0, starter: 1, professional: 2, advanced: 3 }
   const premiumValid = Boolean(state.premium?.active && (!state.premium.expiresAt || new Date(state.premium.expiresAt).getTime() > Date.now()))
@@ -151,7 +161,7 @@ export function AppProvider({ children }) {
     else if (scenario === 'fail') setAssessment(32, false)
     else if (scenario === 'complete') { setState(s => ({ ...s, tasks: s.tasks.map(t => ['BD-203', 'BD-204', 'BD-205', 'BD-206', 'BD-207'].includes(t.id) ? { ...t, status: 'Approved', progress: 100, score: 90, deliverable: t.deliverable || 'Completed as part of the internship completion scenario.' } : t), student: { ...s.student, progress: 100, competency: 88 } })); setToast('Internship completion scenario activated') }
   }
-  const value = useMemo(() => ({ state, toast, language, setLanguage, t, mentorService, isPremium, hasPremiumAccess, activatePremium, cancelPremium, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language, mentorService, isPremium, hasPremiumAccess])
+  const value = useMemo(() => ({ state, toast, language, setLanguage, theme, toggleTheme, t, mentorService, isPremium, hasPremiumAccess, activatePremium, cancelPremium, setRole, updateTask, updateStudent, updateExperiences, addTask, submitTask, mentorReview, advanceDays, setAssessment, startApplication, completeOnboarding, addMessage, sendAssistant, clearAssistant, saveCustomization, saveScenario, markNotificationsRead, reset, resetClock, activateScenario, notify, setToast }), [state, toast, language, theme, mentorService, isPremium, hasPremiumAccess])
   return <AppContext.Provider value={value}>{children}{toast && <div className="toast" role="status">{toast}</div>}</AppContext.Provider>
 }
 

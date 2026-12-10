@@ -2,7 +2,19 @@ import React from 'react'
 import { ArrowUpRight, Check, Clock3, AlertTriangle, CircleDashed, Send, MessageSquare, Sparkles, ClipboardCheck, FileText } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 
-export function Logo({ compact = false }) { return <div className="brand"><span className="brand-mark">V</span>{!compact && <span>VESILA<span className="brand-sub">WORK SIMULATOR</span></span>}</div> }
+export function Logo({ compact = false, onDarkSurface = false }) {
+  const { theme } = useApp()
+  const darkVariant = onDarkSurface || theme === 'dark'
+  const base = compact ? 'logo-horizontal-compact' : 'logo-horizontal'
+  const logoFile = `${base}${darkVariant ? '-dark' : ''}.webp`
+  const responsiveCompactFile = `logo-horizontal-compact${darkVariant ? '-dark' : ''}.webp`
+  return <div className={`brand brand-image-lockup${compact ? ' compact' : ''}`}>
+    <picture className="brand-picture">
+      {!compact && <source media="(max-width: 760px)" srcSet={`/brand/${responsiveCompactFile}`} width="572" height="154" />}
+      <img className="brand-image" src={`/brand/${logoFile}`} alt="VESILA — Virtual Enterprise Simulation Lab" width={compact ? 572 : 735} height={compact ? 154 : 194} />
+    </picture>
+  </div>
+}
 export function Avatar({ initials = 'MA', color = 'blue', size = '' }) { return <span className={`avatar ${color} ${size}`}>{initials}</span> }
 export function Badge({ children, tone }) { const { t } = useApp(); const key = tone || String(children).toLowerCase().replaceAll(' ', '-'); return <span className={`badge ${key}`}>{typeof children === 'string' ? t(children) : children}</span> }
 export function PageTitle({ eyebrow, title, description, action }) { const { t } = useApp(); return <div className="page-title"><div>{eyebrow && <div className="eyebrow">{typeof eyebrow === 'string' ? t(eyebrow) : eyebrow}</div>}<h1>{typeof title === 'string' ? t(title) : title}</h1>{description && <p>{typeof description === 'string' ? t(description) : description}</p>}</div>{action && <div className="page-title-action">{action}</div>}</div> }

@@ -1,0 +1,398 @@
+{
+  "brand": "VESILA",
+  "description": "Virtual Enterprise Simulation Lab",
+  "source": "User-provided raster logo image; extracted with transparent background",
+  "notes": [
+    "PNG/WebP assets are raster images, not original vector artwork.",
+    "Transparent logo variants are suitable for light/dark web backgrounds."
+  ],
+  "assets": [
+    {
+      "file": "app-icon-1024.png",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "app-icon-1024.webp",
+      "format": "WEBP",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "app-icon-monochrome-1024.png",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "app-icon-source-crop.png",
+      "format": "PNG",
+      "size": [
+        195,
+        195
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "app-icon-square-1024.png",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "app-icon-square-1024.webp",
+      "format": "WEBP",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "app-icon-square-monochrome-1024.png",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "brand-preview-dark.jpg",
+      "format": "JPEG",
+      "size": [
+        1600,
+        800
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "brand-preview-light.jpg",
+      "format": "JPEG",
+      "size": [
+        1200,
+        1000
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "favicon-16.png",
+      "format": "PNG",
+      "size": [
+        16,
+        16
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-180.png",
+      "format": "PNG",
+      "size": [
+        180,
+        180
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-192.png",
+      "format": "PNG",
+      "size": [
+        192,
+        192
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-32.png",
+      "format": "PNG",
+      "size": [
+        32,
+        32
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-48.png",
+      "format": "PNG",
+      "size": [
+        48,
+        48
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-512.png",
+      "format": "PNG",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon-64.png",
+      "format": "PNG",
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "favicon.ico",
+      "format": "ICO",
+      "size": [
+        32,
+        32
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-compact-dark.png",
+      "format": "PNG",
+      "size": [
+        572,
+        154
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-compact-dark.webp",
+      "format": "WEBP",
+      "size": [
+        572,
+        154
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-compact.png",
+      "format": "PNG",
+      "size": [
+        572,
+        154
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-compact.webp",
+      "format": "WEBP",
+      "size": [
+        572,
+        154
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-dark.png",
+      "format": "PNG",
+      "size": [
+        735,
+        194
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal-dark.webp",
+      "format": "WEBP",
+      "size": [
+        735,
+        194
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal.png",
+      "format": "PNG",
+      "size": [
+        735,
+        194
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal.webp",
+      "format": "WEBP",
+      "size": [
+        735,
+        194
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-horizontal@2x.png",
+      "format": "PNG",
+      "size": [
+        1470,
+        388
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked-dark.png",
+      "format": "PNG",
+      "size": [
+        456,
+        403
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked-dark.webp",
+      "format": "WEBP",
+      "size": [
+        456,
+        403
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked-monochrome-navy.png",
+      "format": "PNG",
+      "size": [
+        454,
+        419
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked-monochrome-white.png",
+      "format": "PNG",
+      "size": [
+        454,
+        419
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked.png",
+      "format": "PNG",
+      "size": [
+        454,
+        419
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked.webp",
+      "format": "WEBP",
+      "size": [
+        454,
+        419
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-stacked@2x.png",
+      "format": "PNG",
+      "size": [
+        908,
+        838
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-symbol-navy.png",
+      "format": "PNG",
+      "size": [
+        384,
+        269
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-symbol-white.png",
+      "format": "PNG",
+      "size": [
+        384,
+        269
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-symbol.png",
+      "format": "PNG",
+      "size": [
+        384,
+        269
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-symbol.webp",
+      "format": "WEBP",
+      "size": [
+        384,
+        269
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-symbol@2x.png",
+      "format": "PNG",
+      "size": [
+        768,
+        538
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-wordmark-name-only.png",
+      "format": "PNG",
+      "size": [
+        454,
+        78
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-wordmark-name-only.webp",
+      "format": "WEBP",
+      "size": [
+        454,
+        78
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-wordmark-navy.png",
+      "format": "PNG",
+      "size": [
+        454,
+        116
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-wordmark-white.png",
+      "format": "PNG",
+      "size": [
+        454,
+        116
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "logo-wordmark.png",
+      "format": "PNG",
+      "size": [
+        454,
+        116
+      ],
+      "mode": "RGBA"
+    }
+  ]
+}
