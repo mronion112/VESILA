@@ -1534,6 +1534,7 @@
 .cw-inline-mentor-form { display: flex; gap: 5px; padding: 7px 9px 9px; border-top: 1px solid var(--vesila-line); }
 .cw-inline-mentor-form input { flex: 1; width: 0; min-width: 0; height: 35px; padding: 0 10px; border: 1px solid var(--vesila-line); border-radius: 9px; outline: 0; color: var(--vesila-ink); background: var(--vesila-background); font-size: var(--vesila-font-size-12); }
 .cw-inline-mentor-form button { width: 35px; height: 35px; display: grid; place-items: center; border: 0; border-radius: 9px; color: #fff; background: var(--vesila-blue); }
+.cw-inline-privacy { display: block; padding: 0 12px 8px; color: var(--vesila-muted); font-size: var(--vesila-font-size-12); line-height: 1.45; }
 .cw-open-full-mentor { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 0 9px; color: var(--vesila-blue); font-size: var(--vesila-font-size-11); font-weight: 700; }
 .cw-assignment-summary { align-self: start; }
 

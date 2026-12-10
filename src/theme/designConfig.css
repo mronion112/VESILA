@@ -471,3 +471,185 @@ h6,
   .landing-nav-refresh .brand-image { width: 132px; }
   .landing-nav-refresh .button.small { display: none; }
 }
+
+/* Dark mode coverage for list rows, nested workspaces, and white mini-surfaces. */
+.vesila-dark-mode .demo-toolbar,
+.vesila-dark-mode .demo-toolbar.expanded,
+.vesila-dark-mode .task-page-summary,
+.vesila-dark-mode .task-row,
+.vesila-dark-mode .onboard-step,
+.vesila-dark-mode .report-link-row,
+.vesila-dark-mode .review-queue-item,
+.vesila-dark-mode .workplace-studio-tabs,
+.vesila-dark-mode .workplace-document-types,
+.vesila-dark-mode .workplace-email-review,
+.vesila-dark-mode .cw-mail-row,
+.vesila-dark-mode .cw-event-objective,
+.vesila-dark-mode .cw-event-ai-reply,
+.vesila-dark-mode .pdf-chat-bubble,
+.vesila-dark-mode .evaluation-list,
+.vesila-dark-mode .team-ceo-message,
+.vesila-dark-mode .team-ceo-prompt,
+.vesila-dark-mode .team-roster-row.you,
+.vesila-dark-mode .task-rubric-review,
+.vesila-dark-mode .review-criteria,
+.vesila-dark-mode .premium-tab-label,
+.vesila-dark-mode .career-detail-section,
+.vesila-dark-mode .reference-event-list > button,
+.vesila-dark-mode .reference-calendar-month > button,
+.vesila-dark-mode .reference-calendar-day.blank,
+.vesila-dark-mode .reference-calendar-day > .saved-mood,
+.vesila-dark-mode .landing-refresh [class*="-card"],
+.vesila-dark-mode .landing-refresh .evaluation-list,
+.vesila-dark-mode .landing-refresh .enterprise-preview {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .demo-toolbar.expanded .demo-actions button,
+.vesila-dark-mode .workplace-studio-tabs button.active,
+.vesila-dark-mode .workplace-document-types button.active,
+.vesila-dark-mode .channel-list > button.current {
+  color: var(--vesila-ink);
+  background: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .notification-row.unread,
+.vesila-dark-mode .review-queue-item.active,
+.vesila-dark-mode .cw-mail-row:hover,
+.vesila-dark-mode .cw-mail-row.selected,
+.vesila-dark-mode .cw-event-card:hover,
+.vesila-dark-mode .cw-event-card.selected,
+.vesila-dark-mode .reference-day-card.selected,
+.vesila-dark-mode .reference-calendar-day.selected {
+  background: var(--vesila-blue-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .workplace-artifact-list > article > span,
+.vesila-dark-mode .reference-event-list > button > span:first-child {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .assistant-message p,
+.vesila-dark-mode .workplace-document-fields input,
+.vesila-dark-mode .workplace-document-fields textarea,
+.vesila-dark-mode .challenge-entry-grid textarea,
+.vesila-dark-mode .task-rubric-row input,
+.vesila-dark-mode .review-criteria input,
+.vesila-dark-mode .modal-card input,
+.vesila-dark-mode .modal-card textarea,
+.vesila-dark-mode .modal-card select {
+  color: var(--vesila-ink);
+  background-color: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .task-row:hover,
+.vesila-dark-mode .page-content .report-link-row:hover { background: var(--vesila-surface-soft); }
+.vesila-dark-mode .page-content .assistant-message.user p { color: #fff; background: var(--vesila-blue); }
+.vesila-dark-mode .page-content .assistant-message.assistant p { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .team-ceo-prompt-head b,
+.vesila-dark-mode .page-content .team-mission-complete b { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .team-ceo-prompt-footer small,
+.vesila-dark-mode .page-content .team-mission-workspace-head small { color: var(--vesila-muted); }
+.vesila-dark-mode .landing-refresh .journey-card,
+.vesila-dark-mode .landing-refresh .feature-card,
+.vesila-dark-mode .landing-refresh .problem-card,
+.vesila-dark-mode .landing-refresh .audience-grid article { color: var(--vesila-ink); background: var(--vesila-surface); border-color: var(--vesila-line); }
+.vesila-dark-mode .landing-refresh .evaluation-section { background: var(--vesila-background); }
+.vesila-dark-mode .landing-refresh .evaluation-list { background: var(--vesila-surface); }
+.vesila-dark-mode .landing-refresh .landing-footer-refresh { border-color: var(--vesila-line); }
+
+/* Remaining light-mode workspace surfaces and interactive states. */
+.vesila-dark-mode .welcome-strip,
+.vesila-dark-mode .scenario-buttons button,
+.vesila-dark-mode .org-node,
+.vesila-dark-mode .org-node:hover,
+.vesila-dark-mode .org-node.ceo,
+.vesila-dark-mode .onboard-illustration,
+.vesila-dark-mode .answer-options button,
+.vesila-dark-mode .cert-inner,
+.vesila-dark-mode .customize-sidebar > button,
+.vesila-dark-mode .certificate-preview,
+.vesila-dark-mode .team-mission-stage,
+.vesila-dark-mode .interview-rubric-breakdown > div,
+.vesila-dark-mode .cw-search,
+.vesila-dark-mode .cw-dept-chips button,
+.vesila-dark-mode .roadmap-week-content,
+.vesila-dark-mode .team-role-choice,
+.vesila-dark-mode .interview-question,
+.vesila-dark-mode .challenge-intro,
+.vesila-dark-mode .assistant-workflow,
+.vesila-dark-mode .assistant-input,
+.vesila-dark-mode .feature-more,
+.vesila-dark-mode .assistant-chat-heading,
+.vesila-dark-mode .mentor-job-brief,
+.vesila-dark-mode .reference-month-day.empty,
+.vesila-dark-mode .reference-mood-options button,
+.vesila-dark-mode .reference-mood-picker button,
+.vesila-dark-mode .reference-upcoming,
+.vesila-dark-mode .premium-comparison-table thead th,
+.vesila-dark-mode .premium-comparison-table .premium-section-row th,
+.vesila-dark-mode .premium-comparison-table .recommended-column,
+.vesila-dark-mode .reference-role-modal,
+.vesila-dark-mode .assistant-context-bar,
+.vesila-dark-mode .chat-compose,
+.vesila-dark-mode .team-update-history article,
+.vesila-dark-mode .interview-feedback,
+.vesila-dark-mode .challenge-mode,
+.vesila-dark-mode .challenge-joined,
+.vesila-dark-mode .rubric-current-summary,
+.vesila-dark-mode .assistant-aside .ai-trust,
+.vesila-dark-mode .premium-free-note,
+.vesila-dark-mode .premium-demo-disclaimer,
+.vesila-dark-mode .program-customization-note,
+.vesila-dark-mode .channel-note,
+.vesila-dark-mode .cw-process-strip,
+.vesila-dark-mode .cw-compose-note,
+.vesila-dark-mode .cw-simulated-label,
+.vesila-dark-mode .cw-trend-note,
+.vesila-dark-mode .cw-performance-note,
+.vesila-dark-mode .task-rubric-row,
+.vesila-dark-mode .rubric-weight-total,
+.vesila-dark-mode .rubric-note {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .onboard-illustration,
+.vesila-dark-mode .assistant-context-bar,
+.vesila-dark-mode .interview-question,
+.vesila-dark-mode .premium-hero {
+  background: linear-gradient(135deg, var(--vesila-blue-soft), var(--vesila-surface));
+}
+.vesila-dark-mode .answer-options button.chosen,
+.vesila-dark-mode .reference-mood-options button[aria-pressed="true"],
+.vesila-dark-mode .reference-mood-picker button[aria-pressed="true"],
+.vesila-dark-mode .team-role-choice.selected {
+  background: var(--vesila-blue-soft);
+  border-color: var(--vesila-blue);
+}
+.vesila-dark-mode .page-content .empty-icon,
+.vesila-dark-mode .page-content .assistant-workflow > span,
+.vesila-dark-mode .page-content .team-mission-stage > span,
+.vesila-dark-mode .page-content .team-role-choice > span,
+.vesila-dark-mode .page-content .interview-rubric-breakdown > div > span,
+.vesila-dark-mode .page-content .reference-calendar-month > button,
+.vesila-dark-mode .page-content .reference-month-day.empty {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .page-content .assistant-chat-heading,
+.vesila-dark-mode .page-content .assistant-input,
+.vesila-dark-mode .page-content .chat-compose,
+.vesila-dark-mode .page-content .assistant-workflow,
+.vesila-dark-mode .page-content .cw-search {
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .assistant-input textarea,
+.vesila-dark-mode .page-content .chat-compose input,
+.vesila-dark-mode .page-content .cw-search input {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface-soft);
+}
+.vesila-dark-mode ::selection { color: #fff; background: #315aab; }
+.vesila-dark-mode ::-webkit-scrollbar-track { background: var(--vesila-background); }
+.vesila-dark-mode ::-webkit-scrollbar-thumb { background: #324967; border: 2px solid var(--vesila-background); border-radius: 8px; }

@@ -14,7 +14,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value))
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => loadDemoState(initialState))
   const [toast, setToast] = useState('')
-  const [mentorService, setMentorService] = useState({ checking: true, configured: false, model: '' })
+  const [mentorService, setMentorService] = useState({ checking: true, configured: false, provider: 'demo', model: '', fallbackConfigured: false, rateLimit: '' })
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem('vesila-language')
@@ -30,8 +30,8 @@ export function AppProvider({ children }) {
   useEffect(() => {
     let active = true
     checkMentorService()
-      .then(result => { if (active) setMentorService({ checking: false, configured: Boolean(result.configured), model: result.model || '' }) })
-      .catch(() => { if (active) setMentorService({ checking: false, configured: false, model: '' }) })
+      .then(result => { if (active) setMentorService({ checking: false, configured: Boolean(result.configured), provider: result.provider || 'demo', model: result.model || '', fallbackConfigured: Boolean(result.fallbackConfigured), rateLimit: result.rateLimit || 'instance' }) })
+      .catch(() => { if (active) setMentorService({ checking: false, configured: false, provider: 'demo', model: '', fallbackConfigured: false, rateLimit: '' }) })
     return () => { active = false }
   }, [])
   useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
@@ -96,10 +96,10 @@ export function AppProvider({ children }) {
   const sendAssistant = async (prompt, language = 'en', taskId, mentor = {}) => {
     const nextTask = state.tasks.find(task => task.id === taskId) || state.tasks.find(task => task.status === 'In Progress') || state.tasks.find(task => !['Approved', 'Submitted'].includes(task.status))
     const taskContext = {
-      taskTitle: nextTask?.title,
-      taskId: nextTask?.id,
-      taskDescription: nextTask?.desc,
-      taskStatus: nextTask?.status,
+      title: nextTask?.title || '',
+      id: nextTask?.id || '',
+      description: nextTask?.desc || '',
+      status: nextTask?.status || '',
       dueDays: nextTask ? nextTask.dueDays - (state.demoOffset || 0) : null,
       progress: state.student.progress,
       competency: state.student.competency
@@ -109,7 +109,7 @@ export function AppProvider({ children }) {
 
     let answer
     let mode = 'demo'
-    let geminiUnavailable = false
+    let mentorUnavailable = false
     try {
       const result = await requestMentorReply({
         message: prompt,
@@ -122,7 +122,7 @@ export function AppProvider({ children }) {
       answer = result.reply
       mode = result.mode || 'gemini'
     } catch {
-      geminiUnavailable = true
+      mentorUnavailable = true
       answer = getMentorDemoReply(prompt, language, {
         ...taskContext,
         trackId: mentor.trackId,
@@ -130,8 +130,8 @@ export function AppProvider({ children }) {
       })
     }
 
-    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'assistant', text: answer, mode, geminiUnavailable }] }))
-    return { answer, mode, geminiUnavailable }
+    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'assistant', text: answer, mode, mentorUnavailable }] }))
+    return { answer, mode, mentorUnavailable }
   }
   const clearAssistant = () => setState(s => ({ ...s, assistantMessages: [] }))
   const activatePremium = planId => {

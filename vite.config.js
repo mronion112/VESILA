@@ -1,12 +1,20 @@
 import { defineConfig } from 'vite'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { createMentorHandler, parseGeminiKeys } from './server/mentorApi.mjs'
+import { createMentorHandler, parseApiKeys } from './server/mentorApi.mjs'
+import { createMentorRateLimiter } from './server/mentorRateLimit.mjs'
 
 function mentorApiPlugin(env) {
   const handleMentor = createMentorHandler({
-    apiKeys: parseGeminiKeys(env.GEMINI_API_KEYS),
-    model: env.GEMINI_MODEL || 'gemini-3.1-flash-lite'
+    tokenHarborKeys: parseApiKeys(env.TOKENHARBOR_API_KEYS),
+    tokenHarborModel: env.TOKENHARBOR_MODEL || 'deepseek-v4.1-flash',
+    geminiKeys: parseApiKeys(env.GEMINI_API_KEYS),
+    geminiModel: env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
+    rateLimiter: createMentorRateLimiter({
+      redisUrl: env.UPSTASH_REDIS_REST_URL,
+      redisToken: env.UPSTASH_REDIS_REST_TOKEN,
+      hashSecret: env.MENTOR_RATE_LIMIT_HASH_SECRET || env.TOKENHARBOR_API_KEYS?.split(/[\n,;]+/)[0] || env.GEMINI_API_KEYS?.split(/[\n,;]+/)[0] || 'vesila-local-rate-limit'
+    })
   })
 
   return {
