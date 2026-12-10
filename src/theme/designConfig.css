@@ -919,3 +919,302 @@ h6,
 .vesila-dark-mode .badge.low,
 .vesila-dark-mode .badge.priority { color: var(--vesila-muted); background: var(--vesila-surface-soft); }
 .vesila-dark-mode .badge.ai-demo { color: #c5aaff; background: #2a2342; }
+
+/* Last-mile dark-mode audit: small tiles and labels that do not use .panel/.card. */
+.vesila-dark-mode .page-content [class*="-icon"] {
+  color: var(--vesila-blue-strong);
+  background-color: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .page-content [class*="-avatar"] {
+  color: var(--vesila-blue-strong);
+  background-color: var(--vesila-surface-soft);
+}
+.vesila-dark-mode .page-content .roster-avatar,
+.vesila-dark-mode .page-content .roster-avatar.avatar-blue {
+  color: #b8caff;
+  background: #233b66;
+  border: 1px solid #355486;
+}
+.vesila-dark-mode .page-content .roster-avatar.avatar-dark {
+  color: #f5f8ff;
+  background: #293c65;
+  border-color: #405984;
+}
+.vesila-dark-mode .page-content .challenge-intro-icon,
+.vesila-dark-mode .page-content .premium-feature-icon,
+.vesila-dark-mode .page-content .premium-lock-icon {
+  color: #c5aaff;
+  background: #2a2342;
+}
+.vesila-dark-mode .page-content .premium-feature-icon.team-up,
+.vesila-dark-mode .page-content .premium-lock-icon.team-up {
+  color: #ffd087;
+  background: #392d1c;
+}
+.vesila-dark-mode .page-content .premium-feature-icon.interview,
+.vesila-dark-mode .page-content .premium-lock-icon.interview {
+  color: #a9c4ff;
+  background: #1b3156;
+}
+.vesila-dark-mode .page-content .premium-feature-icon.challenges,
+.vesila-dark-mode .page-content .premium-lock-icon.challenges {
+  color: #ffd087;
+  background: #392d1c;
+}
+.vesila-dark-mode .page-content .premium-note-icon,
+.vesila-dark-mode .page-content .premium-active-banner > span {
+  color: #75e5b8;
+  background: var(--vesila-green-soft);
+}
+.vesila-dark-mode .page-content .premium-hero-note {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .premium-hero-note b,
+.vesila-dark-mode .page-content .premium-active-banner b { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .premium-hero-note small,
+.vesila-dark-mode .page-content .premium-active-banner small { color: var(--vesila-muted); }
+.vesila-dark-mode .page-content .premium-active-banner > .button.quiet {
+  color: #b5d9cf;
+  background: #183b36;
+  border-color: #2b6256;
+}
+.vesila-dark-mode .page-content .premium-active-banner > .button.quiet:hover {
+  color: #e0fff3;
+  background: #205044;
+}
+.vesila-dark-mode .page-content .portfolio-score {
+  flex: 0 0 90px;
+  width: 90px;
+  height: 90px;
+  flex-direction: column;
+  gap: 0;
+  color: var(--vesila-ink);
+  background: var(--vesila-surface);
+  border: 3px solid var(--vesila-blue);
+  box-shadow: inset 0 0 0 4px var(--vesila-blue-soft);
+}
+.vesila-dark-mode .page-content .portfolio-score > span {
+  color: var(--vesila-ink);
+  font-size: var(--vesila-font-size-25-3);
+  line-height: 1;
+}
+.vesila-dark-mode .page-content .portfolio-score small {
+  color: var(--vesila-muted);
+  font-size: var(--vesila-font-size-9);
+  line-height: 1.2;
+  text-align: center;
+}
+.vesila-dark-mode .page-content .evidence-icon {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .page-content .reference-skill-chips > span,
+.vesila-dark-mode .page-content .career-role-heading .reference-skill-chips > span,
+.vesila-dark-mode .page-content .reference-career-skills > span,
+.vesila-dark-mode .page-content .skill-chips span {
+  color: #c2d2ff;
+  background: #20385e;
+  border: 1px solid #35527d;
+}
+
+/* Make other small illustrated icons and informational callouts follow the dark surface. */
+.vesila-dark-mode .page-content .demo-pill,
+.vesila-dark-mode .page-content .ai-nudge,
+.vesila-dark-mode .page-content .mission-card,
+.vesila-dark-mode .page-content .product-card,
+.vesila-dark-mode .page-content .brief-callout,
+.vesila-dark-mode .page-content .submission-readonly,
+.vesila-dark-mode .page-content .ai-feedback,
+.vesila-dark-mode .page-content .side-help,
+.vesila-dark-mode .page-content .assessment-intro,
+.vesila-dark-mode .page-content .mentor-welcome,
+.vesila-dark-mode .page-content .program-callout,
+.vesila-dark-mode .page-content .org-program-banner,
+.vesila-dark-mode .page-content .customize-help,
+.vesila-dark-mode .page-content .cw-company-purpose,
+.vesila-dark-mode .page-content .cw-trend-note,
+.vesila-dark-mode .page-content .cw-performance-note,
+.vesila-dark-mode .page-content .reference-calendar-note,
+.vesila-dark-mode .page-content .premium-free-note,
+.vesila-dark-mode .page-content .premium-demo-disclaimer {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .ai-nudge { background: linear-gradient(120deg, #1b3156, #24213e); }
+.vesila-dark-mode .page-content .reference-calendar-note { background: #102d2a; border-color: #245c50; }
+.vesila-dark-mode .page-content .demo-pill { color: #75e5b8; background: var(--vesila-green-soft); }
+.vesila-dark-mode .page-content .scenario-spark,
+.vesila-dark-mode .page-content .ai-symbol,
+.vesila-dark-mode .page-content .review-avatar,
+.vesila-dark-mode .page-content .assistant-mini,
+.vesila-dark-mode .page-content .assistant-logo,
+.vesila-dark-mode .page-content .assistant-context-icon {
+  color: #c5aaff;
+  background: #2a2342;
+}
+.vesila-dark-mode .page-content .result-icon.pass,
+.vesila-dark-mode .page-content .challenge-card-footer button.registered,
+.vesila-dark-mode .page-content .cw-dept-avatar.dept-1,
+.vesila-dark-mode .page-content .cw-mail-avatar.outbound {
+  color: #75e5b8;
+  background: var(--vesila-green-soft);
+}
+.vesila-dark-mode .page-content .result-icon.fail,
+.vesila-dark-mode .page-content .attention-avatar.red,
+.vesila-dark-mode .page-content .warning-avatar.red,
+.vesila-dark-mode .page-content .red-avatar {
+  color: #ff9b8c;
+  background: #402525;
+}
+.vesila-dark-mode .page-content .attention-avatar,
+.vesila-dark-mode .page-content .warning-avatar,
+.vesila-dark-mode .page-content .amber-avatar,
+.vesila-dark-mode .page-content .interview-history-row > span,
+.vesila-dark-mode .page-content .cw-dept-avatar.dept-3 {
+  color: #ffd087;
+  background: #392d1c;
+}
+.vesila-dark-mode .page-content .cw-dept-avatar.dept-2 { color: #c5aaff; background: #2a2342; }
+.vesila-dark-mode .page-content .cw-company-purpose { background: linear-gradient(135deg, #172944, #14243d); }
+.vesila-dark-mode .page-content .cw-member-cover { background: linear-gradient(110deg, #1b3156, #203b5d); }
+.vesila-dark-mode .page-content .cw-member-cover.cover-1 { background: linear-gradient(110deg, #123a30, #174239); }
+.vesila-dark-mode .page-content .cw-member-cover.cover-2 { background: linear-gradient(110deg, #2a2342, #362a52); }
+.vesila-dark-mode .page-content .cw-member-cover.cover-3 { background: linear-gradient(110deg, #392d1c, #49341f); }
+.vesila-dark-mode .page-content .cw-member-cover.cover-4 { background: linear-gradient(110deg, #163646, #1c4354); }
+.vesila-dark-mode .page-content .assistant-message p { background: var(--vesila-surface-soft); }
+.vesila-dark-mode .page-content .assistant-message.user p { color: #fff; background: var(--vesila-blue); }
+.vesila-dark-mode .page-content .assistant-progress-card { background: linear-gradient(145deg, var(--vesila-surface), var(--vesila-surface-soft)); }
+.vesila-dark-mode .page-content .cw-score-card,
+.vesila-dark-mode .page-content .cohort-chart,
+.vesila-dark-mode .page-content .review-submission-content,
+.vesila-dark-mode .page-content .customization-preview,
+.vesila-dark-mode .page-content .customization-preview > span {
+  color: var(--vesila-ink);
+  background-color: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .reference-career-skills > span { color: var(--vesila-muted); background: var(--vesila-surface-soft); }
+.vesila-dark-mode .page-content .team-roster-row { border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .pdf-mentor-note > .avatar.amber.xs {
+  flex: 0 0 21px;
+  width: 21px;
+  min-width: 21px;
+  height: 21px;
+}
+.vesila-dark-mode .page-content .week-marker,
+.vesila-dark-mode .page-content .roadmap-number,
+.vesila-dark-mode .page-content .roadmap-week-marker,
+.vesila-dark-mode .page-content .evaluation-item > span,
+.vesila-dark-mode .page-content .rubric-index,
+.vesila-dark-mode .page-content .rubric-0,
+.vesila-dark-mode .page-content .rubric-1,
+.vesila-dark-mode .page-content .rubric-2,
+.vesila-dark-mode .page-content .rubric-3,
+.vesila-dark-mode .page-content .rubric-4,
+.vesila-dark-mode .page-content .avatar-stack span,
+.vesila-dark-mode .page-content .cw-project-mark,
+.vesila-dark-mode .page-content .cw-project-compact > span,
+.vesila-dark-mode .page-content .cw-inbox-toolbar h2 span,
+.vesila-dark-mode .page-content .resource-file,
+.vesila-dark-mode .page-content .assistant-empty > span {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-blue-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .learning-week.completed .week-marker,
+.vesila-dark-mode .page-content .roadmap-week.done .roadmap-week-marker {
+  color: #75e5b8;
+  background: var(--vesila-green-soft);
+  border-color: #245c50;
+}
+.vesila-dark-mode .page-content .roadmap-week.current .roadmap-week-marker {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-blue-soft);
+  border-color: var(--vesila-blue);
+  box-shadow: 0 0 0 3px rgba(91, 133, 255, .12);
+}
+.vesila-dark-mode .page-content .cw-person-label,
+.vesila-dark-mode .page-content .skill-chips span { color: #c2d2ff; background: #20385e; border-color: #35527d; }
+.vesila-dark-mode .page-content .creativity-bonus { color: #ffd087; background: #392d1c; border-color: #574125; }
+.vesila-dark-mode .page-content .challenge-art { background: linear-gradient(135deg, #172944, #12333a); }
+.vesila-dark-mode .page-content .challenge-art > span { color: #c2d2ff; background: #20385e; }
+.vesila-dark-mode .page-content .mentor-track-card { background: linear-gradient(135deg, var(--vesila-surface), var(--vesila-surface-soft)); border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .chart-loading { background: linear-gradient(90deg, var(--vesila-surface-soft), #203653, var(--vesila-surface-soft)); }
+.vesila-dark-mode .page-content .assistant-typing > p { color: var(--vesila-muted); background: var(--vesila-surface-soft); }
+.vesila-dark-mode .page-content .premium-plan-top,
+.vesila-dark-mode .page-content .premium-price,
+.vesila-dark-mode .page-content .premium-plan-summary,
+.vesila-dark-mode .page-content .premium-feature-card > small,
+.vesila-dark-mode .page-content .premium-feature-card h3,
+.vesila-dark-mode .page-content .premium-feature-card p,
+.vesila-dark-mode .page-content .premium-feature-card li,
+.vesila-dark-mode .page-content .premium-plan-card li,
+.vesila-dark-mode .page-content .premium-lock-card li {
+  color: var(--vesila-ink);
+}
+.vesila-dark-mode .page-content .premium-price small,
+.vesila-dark-mode .page-content .premium-plans-heading > small,
+.vesila-dark-mode .page-content .premium-comparison-heading p,
+.vesila-dark-mode .page-content .premium-free-note p { color: var(--vesila-muted); }
+.vesila-dark-mode .page-content .premium-comparison-heading h3,
+.vesila-dark-mode .page-content .premium-free-note b { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .premium-comparison-heading { border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .premium-comparison-heading > span { color: var(--vesila-blue-strong); }
+.vesila-dark-mode .page-content .premium-plan-card ul { border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .premium-plan-card .button:disabled { color: #fff; opacity: 1; }
+.vesila-dark-mode .page-content .premium-comparison-table,
+.vesila-dark-mode .page-content .premium-comparison-table th,
+.vesila-dark-mode .page-content .premium-comparison-table td {
+  color: var(--vesila-muted);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .page-content .premium-comparison-table thead th,
+.vesila-dark-mode .page-content .premium-comparison-table tbody th[scope="row"] {
+  color: var(--vesila-ink);
+}
+.vesila-dark-mode .page-content .premium-comparison-table thead th small { color: var(--vesila-muted); }
+.vesila-dark-mode .page-content .premium-comparison-table .premium-section-row th { color: var(--vesila-blue-strong); }
+.vesila-dark-mode .page-content .premium-comparison-table .recommended-column { background: #1b3156; }
+.vesila-dark-mode .page-content .premium-comparison-table td.recommended-column { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .cert-inner { color: var(--vesila-ink); background: var(--vesila-surface); border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .cert-inner h2,
+.vesila-dark-mode .page-content .cert-inner > b { color: var(--vesila-ink); }
+.vesila-dark-mode .page-content .cert-inner > small,
+.vesila-dark-mode .page-content .cert-inner > p,
+.vesila-dark-mode .page-content .cert-inner > em { color: var(--vesila-muted); }
+.vesila-dark-mode .page-content .cert-inner .cert-signatures i { color: var(--vesila-blue-strong); }
+.vesila-dark-mode .page-content .evidence-feedback { color: var(--vesila-muted); border-color: var(--vesila-line); }
+.vesila-dark-mode .page-content .evidence-feedback b { color: var(--vesila-ink); }
+
+/* Landing-page feature art also contains pale icon tiles and preview strips. */
+.vesila-dark-mode .landing-refresh [class*="-icon"] {
+  color: var(--vesila-blue-strong);
+  background-color: var(--vesila-blue-soft);
+}
+.vesila-dark-mode .landing-refresh .proof-strip,
+.vesila-dark-mode .landing-refresh .how-visual,
+.vesila-dark-mode .landing-refresh .workflow-dot,
+.vesila-dark-mode .landing-refresh .mini-window-refresh .mini-kpis > div,
+.vesila-dark-mode .landing-refresh .mini-window-refresh .mini-review {
+  color: var(--vesila-ink);
+  background: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .landing-refresh .mini-user,
+.vesila-dark-mode .landing-refresh .mini-task-icon,
+.vesila-dark-mode .landing-refresh .mini-task label,
+.vesila-dark-mode .landing-refresh .mini-task label.submitted,
+.vesila-dark-mode .landing-refresh .mini-review,
+.vesila-dark-mode .landing-refresh .step-top span,
+.vesila-dark-mode .landing-refresh .workflow-dot,
+.vesila-dark-mode .landing-refresh .ep-people i {
+  color: var(--vesila-blue-strong);
+  background: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+}
+.vesila-dark-mode .landing-refresh .ep-status { color: #75e5b8; background: var(--vesila-green-soft); }
+.vesila-dark-mode .landing-refresh .ep-logo { color: #a8ebd2; background: #123a30; }
+.vesila-dark-mode .landing-refresh .product-glow { background: radial-gradient(ellipse, #1b3156 0, #14243d80 45%, transparent 72%); }
