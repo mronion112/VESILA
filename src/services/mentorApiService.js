@@ -11,13 +11,13 @@ export async function requestMentorReply(payload) {
     })
 
     const result = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(result.error || `Gemini request failed (${response.status}). Please try again.`)
+    if (!response.ok) throw new Error(result.error || `VESI AI Mentor request failed (${response.status}). Please try again.`)
     if (result.mode !== 'gemini' || typeof result.reply !== 'string' || !result.reply.trim()) {
-      throw new Error('Gemini returned an invalid response. Please try again.')
+      throw new Error('VESI AI Mentor returned an invalid response. Please try again.')
     }
     return result
   } catch (error) {
-    if (error.name === 'AbortError') throw new Error('Gemini took too long to respond. Your draft is still here; please try again.')
+    if (error.name === 'AbortError') throw new Error('VESI AI Mentor took too long to respond. Your draft is still here; please try again.')
     if (error instanceof TypeError) throw new Error('Could not reach the Mentor API. Check the deployment and try again.')
     throw error
   } finally {

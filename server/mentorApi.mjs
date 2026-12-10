@@ -98,7 +98,7 @@ export function createMentorHandler({
     }
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'Use POST for Mentor AI.' })
     if (!configuredGeminiKeys.length) {
-      return sendJson(res, 503, { error: 'Gemini is not configured on this deployment. Add GEMINI_API_KEYS in Vercel and redeploy.' })
+      return sendJson(res, 503, { error: 'VESI AI Mentor is not enabled on this deployment. Configure its AI API key in Vercel and redeploy.' })
     }
 
     const contentType = String(req.headers?.['content-type'] || '')
@@ -144,7 +144,7 @@ export function createMentorHandler({
     const contents = makeContents(history, message)
     const systemPrompt = buildMentorSystemPrompt({ track, role, language: body.language, task })
 
-    let lastFailure = 'Gemini could not complete this reply.'
+    let lastFailure = 'VESI AI Mentor could not complete this reply.'
     let sawQuota = false
     let sawKeyRejection = false
     let sawNetworkFailure = false
@@ -166,7 +166,7 @@ export function createMentorHandler({
             })
           })
         } catch {
-          lastFailure = 'Could not reach Gemini. Check your connection and try again.'
+          lastFailure = 'Could not reach VESI AI Mentor. Check your connection and try again.'
           sawNetworkFailure = true
           continue
         }
@@ -175,32 +175,32 @@ export function createMentorHandler({
         if (response.ok) {
           const reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
           if (reply) return sendJson(res, 200, { reply, mode: 'gemini', provider: 'Gemini', model: selectedGeminiModel })
-          lastFailure = 'Gemini returned an empty response. Please try again.'
+          lastFailure = 'VESI AI Mentor returned an empty response. Please try again.'
           continue
         }
 
         const details = `${result.error?.status || ''} ${result.error?.message || ''}`
         if (isGeminiQuotaError(response.status, details)) {
-          lastFailure = 'All configured Gemini keys reached their quota or rate limit. Try again later.'
+          lastFailure = 'VESI AI Mentor has reached its request quota or rate limit. Try again later.'
           sawQuota = true
           continue
         }
         if (isGeminiKeyError(response.status, details)) {
-          lastFailure = 'Gemini rejected the configured key or project access. Check the key, API access, and billing in Google AI Studio.'
+          lastFailure = 'VESI AI Mentor could not access its configured AI account. Check the server API key and provider access.'
           sawKeyRejection = true
           continue
         }
         if (response.status === 404) {
-          lastFailure = 'The configured Gemini model was not found. Check GEMINI_MODEL in Vercel.'
+          lastFailure = 'The configured VESI AI model was not found. Check the AI model setting in Vercel.'
           sawModelFailure = true
           continue
         }
         if (response.status >= 500) {
-          lastFailure = 'Gemini is temporarily unavailable. Please try again.'
+          lastFailure = 'VESI AI Mentor is temporarily unavailable. Please try again.'
           sawNetworkFailure = true
           continue
         }
-        lastFailure = 'Gemini could not accept this request. Please shorten the message and try again.'
+        lastFailure = 'VESI AI Mentor could not accept this request. Please shorten the message and try again.'
         break
       }
     }

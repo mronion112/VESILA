@@ -186,7 +186,7 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
   const [failedPrompt, setFailedPrompt] = React.useState('')
   const selected = tasks.find(task => task.id === selectedId) || tasks[0]
   const messages = state.assistantMessages.slice(-6)
-  const privacyHint = copy('Messages and task context are sent to Google Gemini. Avoid sharing personal or confidential data.', 'Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới Google Gemini. Tránh gửi thông tin cá nhân hoặc bí mật.')
+  const privacyHint = copy('Messages and task context are sent to VESI AI Mentor for processing. Avoid sharing personal or confidential data.', 'Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới VESI AI Mentor để xử lý. Tránh gửi thông tin cá nhân hoặc bí mật.')
   const visible = tasks.filter(task => filter === 'all' || (filter === 'todo' ? ['Not Started','Overdue'].includes(task.status) : filter === 'progress' ? ['In Progress','Revision Required'].includes(task.status) : ['Submitted','Approved'].includes(task.status)))
   const displayStatus = status => status === 'Not Started' ? copy('To do', 'Cần làm') : status === 'In Progress' ? copy('In progress', 'Đang làm') : status === 'Approved' ? copy('Completed', 'Đã nộp') : status === 'Submitted' ? copy('Submitted', 'Đã nộp') : status === 'Revision Required' ? copy('Needs revision', 'Cần chỉnh sửa') : status
   async function askMentor(prompt) {
@@ -200,7 +200,7 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
       setDraft(current => current.trim() === prompt.trim() ? '' : current)
       setFailedPrompt('')
     } catch (error) {
-      setMentorError(error.message || copy('Gemini could not answer. Please try again.', 'Gemini chưa thể trả lời. Hãy thử lại.'))
+      setMentorError(error.message || copy('VESI AI Mentor could not answer. Please try again.', 'VESI AI Mentor chưa thể trả lời. Hãy thử lại.'))
     } finally { setPending(false); setPendingPrompt('') }
   }
   function send(event) { event.preventDefault(); const question = draft.trim(); if (!question || pending) return; askMentor(question) }
@@ -222,14 +222,14 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
         </section>
       </div>
       <aside className="cw-inline-mentor">
-        <div className="cw-inline-mentor-header"><span><Sparkles size={17}/></span><div><b>AI Mentor</b><small>{copy('Here to help you','Đồng hành cùng bạn')}</small></div><i/></div>
+        <div className="cw-inline-mentor-header"><span><Sparkles size={17}/></span><div><b>VESI AI Mentor</b><small>{copy('Here to help you','Đồng hành cùng bạn')}</small></div><i/></div>
         <div className="cw-inline-mentor-context"><small>{copy('GUIDANCE FOR SELECTED TASK','GỢI Ý CHO NHIỆM VỤ ĐANG CHỌN')}</small><b>{selected ? t(selected.title) : ''}</b></div>
-        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>Gemini · AI Mentor</small>}</div>) : !pendingPrompt&&<div className="cw-inline-empty">{copy('Ask Gemini about the selected task. Your question is kept if Gemini cannot respond.', 'Hỏi Gemini về nhiệm vụ đang chọn. Câu hỏi vẫn được giữ nếu Gemini chưa thể phản hồi.')}</div>}{pendingPrompt&&<div className="cw-inline-message from-user cw-inline-pending"><p>{pendingPrompt}</p></div>}{pending&&<div className="cw-inline-message cw-inline-thinking"><p>{copy('Gemini is preparing a reply…','Gemini đang chuẩn bị phản hồi…')}</p></div>}</div>
+        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>VESI · AI Mentor</small>}</div>) : !pendingPrompt&&<div className="cw-inline-empty">{copy('Ask VESI AI Mentor about the selected task. Your question is kept if it cannot respond.', 'Hỏi VESI AI Mentor về nhiệm vụ đang chọn. Câu hỏi vẫn được giữ nếu chưa thể phản hồi.')}</div>}{pendingPrompt&&<div className="cw-inline-message from-user cw-inline-pending"><p>{pendingPrompt}</p></div>}{pending&&<div className="cw-inline-message cw-inline-thinking"><p>{copy('VESI is preparing a reply…','VESI đang chuẩn bị phản hồi…')}</p></div>}</div>
         {mentorError&&<div className="cw-inline-error" role="alert"><span>{mentorError}</span><button type="button" onClick={()=>askMentor(failedPrompt)} disabled={pending||!failedPrompt}>{copy('Retry','Thử lại')}</button></div>}
         <div className="cw-mentor-quick-actions">{quickPrompts.map((prompt,index)=><button key={prompt} onClick={()=>askMentor(index===0?(vi?'Hãy chia nhỏ nhiệm vụ này thành các bước thực hiện có đầu ra và tiêu chí kiểm tra.':'Break this assignment into manageable steps with deliverables and check criteria.'):(vi?'Hãy review bản nháp của tôi theo tiêu chí trong brief và chỉ ra điểm cần cải thiện.':'Review my draft against the assignment brief and identify what to improve.'))}>{prompt}</button>)}</div>
-        <form className="cw-inline-mentor-form" onSubmit={send}><input value={draft} onChange={event=>setDraft(event.target.value)} placeholder={copy('Ask Gemini Mentor…','Hỏi Mentor Gemini…')} aria-label={copy('Ask Gemini Mentor','Hỏi Mentor Gemini')} disabled={pending}/><button disabled={pending||!draft.trim()} aria-label={copy('Send message','Gửi tin nhắn')}><ArrowRight size={16}/></button></form>
+        <form className="cw-inline-mentor-form" onSubmit={send}><input value={draft} onChange={event=>setDraft(event.target.value)} placeholder={copy('Ask VESI AI Mentor…','Hỏi VESI AI Mentor…')} aria-label={copy('Ask VESI AI Mentor','Hỏi VESI AI Mentor')} disabled={pending}/><button disabled={pending||!draft.trim()} aria-label={copy('Send message','Gửi tin nhắn')}><ArrowRight size={16}/></button></form>
         <small className="cw-inline-privacy">{privacyHint}</small>
-        <Link className="cw-open-full-mentor" to="/app/assistant">{copy('Open full AI Mentor','Mở Mentor AI')} <ArrowRight size={12}/></Link>
+        <Link className="cw-open-full-mentor" to="/app/assistant">{copy('Open VESI AI Mentor','Mở VESI AI Mentor')} <ArrowRight size={12}/></Link>
       </aside>
     </div>
     <div className="cw-assignment-summary"><span><CheckCircle2 size={15}/>{doneTasks.length} {copy('approved','đã duyệt')}</span><span><Clock3 size={15}/>{activeTasks.length} {copy('open tasks','nhiệm vụ đang mở')}</span><span><Target size={15}/>{tasks.length} {copy('total assignments','tổng nhiệm vụ')}</span></div>
