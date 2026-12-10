@@ -1849,3 +1849,24 @@
   .cw-task-main>p,.cw-task-board .cw-task-main>p { font-size: var(--vesila-font-size-12); }
   .cw-task-progress>span { font-size: var(--vesila-font-size-10); }
 }
+
+.assistant-request-error,.interview-error{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 16px 12px;padding:12px 14px;border:1px solid #f1c9c4;border-radius:10px;color:#763c36;background:#fff6f4}
+.assistant-request-error>div,.interview-error>div{min-width:0}
+.assistant-request-error b,.interview-error b{font-size:var(--vesila-font-size-13)}
+.assistant-request-error p,.interview-error p{margin:3px 0 0;font-size:var(--vesila-font-size-12);line-height:1.5}
+.assistant-request-error .button,.interview-error .button{flex:none}
+.cw-inline-empty{margin:auto 0;padding:15px 10px;color:var(--vesila-muted);font-size:var(--vesila-font-size-12);line-height:1.55;text-align:center}
+.cw-inline-thinking{opacity:.8}
+.cw-inline-error{display:flex;align-items:center;gap:8px;padding:8px 10px;color:#8a4038;background:#fff4f1;border-top:1px solid #f0ceca;font-size:var(--vesila-font-size-11);line-height:1.45}
+.cw-inline-error>span{min-width:0;flex:1}
+.cw-inline-error>button{flex:none;padding:5px 8px;border:1px solid #eac3be;border-radius:7px;color:#783c35;background:#fff;font-weight:700}
+.interview-error{margin:10px 0 0}
+.interview-feedback.without-score{grid-template-columns:minmax(0,1fr)}
+.interview-feedback-summary{margin:0 0 10px;color:var(--vesila-muted);font-size:var(--vesila-font-size-13);line-height:1.6;white-space:pre-line}
+.interview-feedback-list{margin-top:10px}
+.interview-feedback-list>b,.interview-sample-answer>b{color:var(--vesila-ink);font-size:var(--vesila-font-size-12)}
+.interview-feedback-list ul{margin:6px 0;padding:0;list-style:none}
+.interview-sample-answer{margin:10px 0;padding:10px 12px;border:1px solid var(--vesila-line);border-radius:8px;color:var(--vesila-muted);background:var(--vesila-surface);font-size:var(--vesila-font-size-12);line-height:1.6}
+.interview-sample-answer p{margin:5px 0 0;white-space:pre-line}
+.button-spinner{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:vesila-spin .7s linear infinite}
+@keyframes vesila-spin{to{transform:rotate(360deg)}}

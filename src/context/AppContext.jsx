@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { evaluationRubric, initialState } from '../data/seed.js'
 import { premiumPlans } from '../data/premiumCatalog.js'
 import { loadDemoState, saveDemoState } from '../services/storageService.js'
-import { getMentorDemoReply } from '../services/aiMockService.js'
 import { checkMentorService, requestMentorReply } from '../services/mentorApiService.js'
 import { advanceDemoClock } from '../services/demoClockService.js'
 import { evaluateAssessment } from '../services/assessmentService.js'
@@ -14,7 +13,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value))
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => loadDemoState(initialState))
   const [toast, setToast] = useState('')
-  const [mentorService, setMentorService] = useState({ checking: true, configured: false, provider: 'demo', model: '', fallbackConfigured: false, rateLimit: '' })
+  const [mentorService, setMentorService] = useState({ checking: true, configured: false, provider: 'unavailable', status: 'checking', model: '', fallbackConfigured: false, rateLimit: '' })
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem('vesila-language')
@@ -30,8 +29,12 @@ export function AppProvider({ children }) {
   useEffect(() => {
     let active = true
     checkMentorService()
-      .then(result => { if (active) setMentorService({ checking: false, configured: Boolean(result.configured), provider: result.provider || 'demo', model: result.model || '', fallbackConfigured: Boolean(result.fallbackConfigured), rateLimit: result.rateLimit || 'instance' }) })
-      .catch(() => { if (active) setMentorService({ checking: false, configured: false, provider: 'demo', model: '', fallbackConfigured: false, rateLimit: '' }) })
+      .then(result => {
+        if (!active) return
+        const configured = Boolean(result.configured && result.provider === 'gemini')
+        setMentorService({ checking: false, configured, provider: result.provider || 'unavailable', status: configured ? 'configured' : 'missing', model: result.model || '', fallbackConfigured: false, rateLimit: result.rateLimit || 'instance' })
+      })
+      .catch(() => { if (active) setMentorService({ checking: false, configured: false, provider: 'unavailable', status: 'unreachable', model: '', fallbackConfigured: false, rateLimit: '' }) })
     return () => { active = false }
   }, [])
   useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
@@ -94,6 +97,8 @@ export function AppProvider({ children }) {
   const completeOnboarding = () => { setState(s => ({ ...s, student: { ...s.student, onboardingComplete: true } })); setToast('Welcome to the GreenBite workspace') }
   const addMessage = (channel, text, author = 'Nguyễn Minh Anh') => setState(s => ({ ...s, messages: [...s.messages, { channel, author, initials: author.split(' ').slice(-2).map(x => x[0]).join(''), text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }))
   const sendAssistant = async (prompt, language = 'en', taskId, mentor = {}) => {
+    const cleanPrompt = String(prompt || '').trim()
+    if (!cleanPrompt) throw new Error(language === 'vi' ? 'Hãy nhập câu hỏi trước khi gửi.' : 'Write a question before sending it.')
     const nextTask = state.tasks.find(task => task.id === taskId) || state.tasks.find(task => task.status === 'In Progress') || state.tasks.find(task => !['Approved', 'Submitted'].includes(task.status))
     const taskContext = {
       title: nextTask?.title || '',
@@ -105,33 +110,20 @@ export function AppProvider({ children }) {
       competency: state.student.competency
     }
     const recentHistory = state.assistantMessages.slice(-8).map(({ role, text }) => ({ role, text }))
-    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'user', text: prompt }] }))
-
-    let answer
-    let mode = 'demo'
-    let mentorUnavailable = false
-    try {
-      const result = await requestMentorReply({
-        message: prompt,
-        language,
-        trackId: mentor.trackId,
-        roleId: mentor.roleId,
-        task: taskContext,
-        history: recentHistory
-      })
-      answer = result.reply
-      mode = result.mode || 'gemini'
-    } catch {
-      mentorUnavailable = true
-      answer = getMentorDemoReply(prompt, language, {
-        ...taskContext,
-        trackId: mentor.trackId,
-        roleTitle: mentor.roleTitle
-      })
-    }
-
-    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, { role: 'assistant', text: answer, mode, mentorUnavailable }] }))
-    return { answer, mode, mentorUnavailable }
+    const result = await requestMentorReply({
+      message: cleanPrompt,
+      language,
+      trackId: mentor.trackId,
+      roleId: mentor.roleId,
+      task: taskContext,
+      history: recentHistory
+    })
+    const exchange = [
+      { role: 'user', text: cleanPrompt },
+      { role: 'assistant', text: result.reply, mode: 'gemini', model: result.model || mentorService.model }
+    ]
+    setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, ...exchange].slice(-24) }))
+    return result
   }
   const clearAssistant = () => setState(s => ({ ...s, assistantMessages: [] }))
   const activatePremium = planId => {

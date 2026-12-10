@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Award, Bot, BriefcaseBusiness, CalendarDays, Check, CheckCircle2, Clock3, Compass, FileText, Lightbulb, MessageSquareText, Mic2, Rocket, Send, ShieldCheck, Sparkles, Target, Users, WandSparkles } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 import { getTeamCEOReply } from '../services/aiMockService.js'
+import { requestMentorReply } from '../services/mentorApiService.js'
+import { getMentorTrack } from '../data/mentorProfiles.js'
 import { Badge, PageTitle, Progress, SectionHeading } from '../components/ui.jsx'
 
 const roadmap = [
@@ -189,69 +191,93 @@ const interviewQuestions = {
   }
 }
 
+function parseInterviewFeedback(reply) {
+  const text = String(reply || '').trim()
+  const candidate = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  let parsed
+  try { parsed = JSON.parse(candidate) }
+  catch {
+    const match = candidate.match(/\{[\s\S]*\}/)
+    if (match) try { parsed = JSON.parse(match[0]) } catch { /* Keep the plain-text reply below. */ }
+  }
+  if (!parsed || typeof parsed !== 'object') return { summary: text, score: null, rubric: [], strengths: [], improvements: [], sampleAnswer: '' }
+  const numericScore = Number(parsed.score)
+  const rubric = Array.isArray(parsed.rubric) ? parsed.rubric.slice(0, 4).flatMap(item => {
+    const score = Number(item?.score)
+    return typeof item?.label === 'string' && Number.isFinite(score)
+      ? [{ label: item.label.slice(0, 80), score: Math.max(0, Math.min(100, Math.round(score))) }]
+      : []
+  }) : []
+  const cleanList = value => Array.isArray(value) ? value.filter(item => typeof item === 'string').slice(0, 4).map(item => item.slice(0, 400)) : []
+  return {
+    summary: typeof parsed.summary === 'string' ? parsed.summary.slice(0, 900) : text,
+    score: Number.isFinite(numericScore) ? Math.max(0, Math.min(100, Math.round(numericScore))) : null,
+    rubric,
+    strengths: cleanList(parsed.strengths),
+    improvements: cleanList(parsed.improvements),
+    sampleAnswer: typeof parsed.sample_answer === 'string' ? parsed.sample_answer.slice(0, 1200) : ''
+  }
+}
+
 export function InterviewPracticePage() {
-  const { state, language, t, updateExperiences } = useApp()
+  const { state, language, t, updateExperiences, mentorService } = useApp()
   const [role, setRole] = React.useState('Business Development Intern')
   const [questionIndex, setQuestionIndex] = React.useState(0)
   const [answer, setAnswer] = React.useState('')
   const [feedback, setFeedback] = React.useState(null)
+  const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState('')
   const questions = interviewQuestions[language]?.[role] || interviewQuestions.en['Business Development Intern']
   const question = questions[questionIndex]
-  function reviewAnswer(event) {
+  async function reviewAnswer(event) {
     event.preventDefault()
-    if (answer.trim().length < 20) return
-    const words = answer.trim().split(/\s+/).length
-    const hasContext = /when|while|during|situation|at the time|khi|lúc|trong lần|bối cảnh/i.test(answer)
-    const hasAction = /i (?:did|led|built|analyzed|created|organized|decided|worked|asked|tested)|i was responsible|tôi đã|mình đã|tôi phụ trách|mình phụ trách|chúng tôi đã/i.test(answer)
-    const hasResult = /result|outcome|improved|increased|reduced|delivered|learned|kết quả|đạt được|tăng|giảm|hoàn thành|bài học/i.test(answer)
-    const hasEvidence = /example|data|metric|customer|source|survey|test|ví dụ|dữ liệu|chỉ số|khách hàng|nguồn|khảo sát|thử nghiệm|minh chứng/i.test(answer)
-    const hasMeasure = /\d+\s*%|\d+\s*(?:users|people|customers|days|tuần|người|khách hàng|ngày)|percent|phần trăm|doanh thu|conversion|tỷ lệ/i.test(answer)
-    const roleSignals = {
-      'Business Development Intern': /partner|distributor|market|business|đối tác|nhà phân phối|thị trường|kinh doanh/i,
-      'Marketing Intern': /campaign|audience|content|brand|chiến dịch|đối tượng|nội dung|thương hiệu/i,
-      'Product Manager Intern': /user|product|feature|priority|test|người dùng|sản phẩm|tính năng|ưu tiên|thử nghiệm/i,
-      'Data Analyst Intern': /data|metric|analysis|trend|insight|dữ liệu|chỉ số|phân tích|xu hướng/i,
-      'Sales Intern': /customer|client|need|objection|sales|khách hàng|nhu cầu|băn khoăn|doanh số|bán hàng/i
+    const submittedAnswer = answer.trim()
+    if (submittedAnswer.length < 20 || pending) return
+    const trackId = /marketing/i.test(role) ? 'marketing' : /developer|software|qa|frontend|backend/i.test(role) ? 'it' : state.student.mentorTrack || 'marketing'
+    const track = getMentorTrack(trackId)
+    const roleId = trackId === 'it'
+      ? (/qa/i.test(role) ? 'qa' : /backend/i.test(role) ? 'backend' : 'frontend')
+      : /performance/i.test(role) ? 'performance' : /research/i.test(role) || /business development|data analyst|sales/i.test(role) ? 'research' : 'content'
+    const criteria = language === 'vi'
+      ? ['Cấu trúc STAR', 'Minh chứng cụ thể', 'Vai trò cá nhân', 'Mức độ phù hợp với vị trí']
+      : ['STAR structure', 'Evidence and specificity', 'Personal ownership', 'Role relevance']
+    const request = language === 'vi'
+      ? `Bạn là nhà tuyển dụng đang hướng dẫn sinh viên luyện phỏng vấn cho vị trí ${role}. Đánh giá câu trả lời dựa đúng vào nội dung đã viết, không tự thêm thành tích hay dữ liệu. Phản hồi bằng tiếng Việt, cụ thể và khích lệ. Trả về đúng một JSON object, không markdown, theo schema: {"summary":"nhận xét tổng quan ngắn","score":0,"rubric":[{"label":"${criteria[0]}","score":0},{"label":"${criteria[1]}","score":0},{"label":"${criteria[2]}","score":0},{"label":"${criteria[3]}","score":0}],"strengths":["điểm tốt có căn cứ"],"improvements":["đề xuất cải thiện cụ thể"],"sample_answer":"một phiên bản trả lời mẫu ngắn, không bịa kết quả"}. Mỗi điểm từ 0 đến 100, chỉ là ước lượng luyện tập, không phải kết quả tuyển dụng.\n\nCâu hỏi: ${question}\nCâu trả lời của ứng viên: ${submittedAnswer}`
+      : `You are an interviewer coaching a student practising for the ${role} role. Evaluate only what is actually present in the answer; do not invent achievements, facts, or metrics. Reply in English with specific, encouraging feedback. Return exactly one JSON object and no markdown, using this schema: {"summary":"brief overall feedback","score":0,"rubric":[{"label":"${criteria[0]}","score":0},{"label":"${criteria[1]}","score":0},{"label":"${criteria[2]}","score":0},{"label":"${criteria[3]}","score":0}],"strengths":["evidence-based strength"],"improvements":["specific improvement"],"sample_answer":"a concise improved example without inventing outcomes"}. Scores are 0 to 100 and are practice estimates, not hiring decisions.\n\nQuestion: ${question}\nCandidate answer: ${submittedAnswer}`
+    setPending(true)
+    setError('')
+    try {
+      const response = await requestMentorReply({
+        message: request,
+        language,
+        trackId,
+        roleId,
+        task: { id: 'MOCK-INTERVIEW', title: `${role} · mock interview`, description: question, status: 'Practice' },
+        history: []
+      })
+      const parsed = parseInterviewFeedback(response.reply)
+      const result = { ...parsed, question, role, date: new Date().toISOString(), provider: 'gemini' }
+      updateExperiences({ interviewHistory: [result, ...(state.experiences?.interviewHistory || [])].slice(0, 10) })
+      setFeedback(result)
+      setAnswer('')
+    } catch (requestError) {
+      setError(requestError.message || t('Gemini could not review this answer. Please try again.', 'Gemini chưa thể góp ý câu trả lời này. Hãy thử lại.'))
+    } finally {
+      setPending(false)
     }
-    const ownership = /i (?:decided|proposed|owned|coordinated|followed up|tested|took)|tôi (?:đề xuất|quyết định|phụ trách|theo dõi|thử nghiệm)|mình (?:đề xuất|quyết định|phụ trách|theo dõi|thử nghiệm)/i.test(answer)
-    const rubric = [
-      { label: language === 'vi' ? 'Cấu trúc STAR' : 'STAR structure', score: Math.round(([hasContext, hasAction, hasResult, words >= 45].filter(Boolean).length / 4) * 100) },
-      { label: language === 'vi' ? 'Minh chứng cụ thể' : 'Evidence & specificity', score: Math.min(100, 40 + (hasEvidence ? 35 : 0) + (hasMeasure ? 25 : 0)) },
-      { label: language === 'vi' ? 'Vai trò cá nhân' : 'Personal ownership', score: Math.min(100, 45 + (hasAction ? 25 : 0) + (ownership ? 30 : 0)) },
-      { label: language === 'vi' ? 'Liên quan vị trí' : 'Role relevance', score: Math.min(100, 45 + (roleSignals[role]?.test(answer) ? 40 : 0) + (words >= 45 ? 15 : 0)) }
-    ]
-    const score = Math.round(rubric.reduce((sum, item) => sum + item.score, 0) / rubric.length)
-    const tips = rubric.filter(item => item.score < 75).map(item => {
-      const viTips = {
-        'Cấu trúc STAR': 'Nêu ngắn gọn tình huống, hành động của bạn và kết quả đạt được.',
-        'Minh chứng cụ thể': 'Bổ sung ví dụ, dữ liệu hoặc kết quả có thể kiểm chứng.',
-        'Vai trò cá nhân': 'Làm rõ quyết định và phần việc chính bạn trực tiếp đảm nhận.',
-        'Liên quan vị trí': 'Kết nối câu trả lời với kỹ năng hoặc tình huống của vị trí này.'
-      }
-      const enTips = {
-        'STAR structure': 'Briefly set the situation, explain your action, and share the result.',
-        'Evidence & specificity': 'Add an example, data point, or outcome that can be checked.',
-        'Personal ownership': 'Clarify the decisions and work you personally owned.',
-        'Role relevance': 'Connect your example to a skill or situation in this role.'
-      }
-      return (language === 'vi' ? viTips : enTips)[item.label]
-    })
-    if (!tips.length) tips.push(language === 'vi' ? 'Câu trả lời khá cân bằng. Hãy luyện nói ngắn gọn và giữ lại số liệu quan trọng.' : 'Your answer is well balanced. Practice delivering it concisely while keeping the key evidence.')
-    const result = { question, role, score, rubric, feedback: tips, date: new Date().toISOString() }
-    updateExperiences({ interviewHistory: [result, ...(state.experiences?.interviewHistory || [])].slice(0, 10) })
-    setFeedback(result)
-    setAnswer('')
   }
   function nextQuestion() {
     setQuestionIndex(index => (index + 1) % questions.length)
     setFeedback(null)
+    setError('')
   }
   return <div className="experience-page interview-page">
-    <PageTitle eyebrow={t('AI INTERVIEW PRACTICE · PRIVATE REHEARSAL', 'PHỎNG VẤN AI · LUYỆN TẬP CÁ NHÂN')} title={t('Practice your story before the real interview.', 'Luyện cách kể câu chuyện của bạn trước buổi phỏng vấn thật.')} description={t('Choose a role, answer at your own pace, and get a practical structure to improve.', 'Chọn vị trí, trả lời theo nhịp độ của bạn và nhận gợi ý cấu trúc để cải thiện.')} action={<Badge tone="ai-demo"><Mic2 size={12}/>{t('PRACTICE MODE', 'CHẾ ĐỘ LUYỆN TẬP')}</Badge>} />
-    <div className="interview-layout"><section className="panel interview-card"><div className="interview-card-head"><div><small>{t(`QUESTION ${questionIndex + 1} OF ${questions.length}`, `CÂU HỎI ${questionIndex + 1} / ${questions.length}`)}</small><div className="interview-progress-dots">{questions.map((_, i) => <span key={i} className={i <= questionIndex ? 'active' : ''}/>)}</div></div><span className="interview-avatar"><Bot size={18}/></span></div><label className="experience-field">{t('Position you are practicing for', 'Vị trí bạn muốn luyện tập')}<select value={role} onChange={event => { setRole(event.target.value); setQuestionIndex(0); setFeedback(null); setAnswer('') }}><option>Business Development Intern</option><option>Marketing Intern</option><option>Product Manager Intern</option><option>Data Analyst Intern</option><option>Sales Intern</option></select></label><div className="interview-question"><small>{t('INTERVIEWER ASKS', 'NHÀ TUYỂN DỤNG HỎI')}</small><h2>{question}</h2><p>{t('Take a moment to think. A strong answer gives context, explains your action, and shares the result.', 'Bạn có thể dành chút thời gian suy nghĩ. Câu trả lời tốt có bối cảnh, hành động và kết quả.')}</p></div>
-      <form className="interview-answer-form" onSubmit={reviewAnswer}><label htmlFor="interview-answer">{t('Your answer', 'Câu trả lời của bạn')}</label><textarea id="interview-answer" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={t('Write as if you were speaking to an interviewer…', 'Hãy viết như đang trả lời trực tiếp với nhà tuyển dụng…')} rows={6}/><div className="interview-form-footer"><small>{answer.trim().split(/\s+/).filter(Boolean).length} {t('words · Your answer stays in this browser.', 'từ · Câu trả lời chỉ lưu trong trình duyệt này.')}</small><button className="button primary" disabled={answer.trim().length < 20}>{t('Get practice feedback', 'Nhận góp ý luyện tập')} <Send size={14}/></button></div></form>
-      {feedback && <div className="interview-feedback"><div className="interview-score"><span>{feedback.score}</span><small>/100<br/>{t('practice score', 'điểm luyện tập')}</small></div><div><small>{t('SIMULATED AI FEEDBACK · 4 EQUAL CRITERIA', 'PHẢN HỒI AI MÔ PHỎNG · 4 TIÊU CHÍ ĐỒNG TRỌNG SỐ')}</small><h3>{t('A few ways to make this answer stronger', 'Một vài cách giúp câu trả lời thuyết phục hơn')}</h3><div className="interview-rubric-breakdown">{feedback.rubric.map(item=><div key={item.label}><span>{item.label}</span><b>{item.score}</b><i><em style={{width:`${item.score}%`}}/></i></div>)}</div><ul>{feedback.feedback.map(tip => <li key={tip}><CheckCircle2 size={14}/>{tip}</li>)}</ul><button className="button outline small" onClick={nextQuestion}>{t('Try another question', 'Thử câu hỏi khác')} <ArrowRight size={13}/></button></div></div>}
-    </section><aside className="interview-aside"><article className="interview-method panel"><span className="experience-icon blue"><Sparkles size={18}/></span><h3>{t('A simple answer structure', 'Cấu trúc trả lời gợi ý')}</h3><div className="answer-framework"><span><b>S</b><strong>{t('Situation', 'Tình huống')}</strong><small>{t('Set the context', 'Nêu bối cảnh')}</small></span><span><b>A</b><strong>{t('Action', 'Hành động')}</strong><small>{t('Explain your role', 'Giải thích vai trò')}</small></span><span><b>R</b><strong>{t('Result', 'Kết quả')}</strong><small>{t('Share what changed', 'Nêu kết quả đạt được')}</small></span></div></article><article className="interview-trust"><ShieldCheck size={18}/><div><b>{t('Practice safely', 'Luyện tập riêng tư')}</b><p>{t('This prototype gives local, simulated feedback. It does not record audio/video or connect to a live AI service.', 'Bản prototype tạo góp ý mô phỏng ngay trên trình duyệt. Không ghi âm, ghi hình hoặc kết nối dịch vụ AI trực tiếp.')}</p></div></article><article className="panel interview-history"><SectionHeading title={t('Recent practice', 'Lượt luyện tập gần đây')} sub={t('Saved in this browser', 'Được lưu trong trình duyệt này')} />{(state.experiences?.interviewHistory || []).slice(0, 3).map((item, i) => <div className="interview-history-row" key={`${item.date}-${i}`}><span><Award size={14}/></span><div><b>{item.role}</b><small>{item.question}</small></div><strong>{item.score}</strong></div>)}{!state.experiences?.interviewHistory?.length && <p className="empty-history">{t('Your practice feedback will appear here.', 'Góp ý sau mỗi lượt luyện tập sẽ hiển thị ở đây.')}</p>}</article></aside></div>
+    <PageTitle eyebrow={t('GEMINI AI INTERVIEW PRACTICE · PRIVATE REHEARSAL', 'LUYỆN PHỎNG VẤN VỚI GEMINI · RIÊNG TƯ')} title={t('Practice your story before the real interview.', 'Luyện cách kể câu chuyện của bạn trước buổi phỏng vấn thật.')} description={t('Choose a role, answer at your own pace, and get specific feedback from Gemini.', 'Chọn vị trí, trả lời theo nhịp độ của bạn và nhận góp ý cụ thể từ Gemini.')} action={<Badge tone={mentorService.configured ? 'approved' : 'warning'}><Mic2 size={12}/>{mentorService.checking ? t('CONNECTING TO GEMINI', 'ĐANG KẾT NỐI GEMINI') : mentorService.status === 'configured' ? t('GEMINI CONFIGURED', 'GEMINI ĐÃ CẤU HÌNH') : t('GEMINI STATUS CHECK', 'KIỂM TRA GEMINI')}</Badge>} />
+    <div className="interview-layout"><section className="panel interview-card"><div className="interview-card-head"><div><small>{t(`QUESTION ${questionIndex + 1} OF ${questions.length}`, `CÂU HỎI ${questionIndex + 1} / ${questions.length}`)}</small><div className="interview-progress-dots">{questions.map((_, i) => <span key={i} className={i <= questionIndex ? 'active' : ''}/>)}</div></div><span className="interview-avatar"><Bot size={18}/></span></div><label className="experience-field">{t('Position you are practicing for', 'Vị trí bạn muốn luyện tập')}<select value={role} disabled={pending} onChange={event => { setRole(event.target.value); setQuestionIndex(0); setFeedback(null); setError(''); setAnswer('') }}><option>Business Development Intern</option><option>Marketing Intern</option><option>Product Manager Intern</option><option>Data Analyst Intern</option><option>Sales Intern</option></select></label><div className="interview-question"><small>{t('INTERVIEWER ASKS', 'NHÀ TUYỂN DỤNG HỎI')}</small><h2>{question}</h2><p>{t('Take a moment to think. A strong answer gives context, explains your action, and shares the result.', 'Bạn có thể dành chút thời gian suy nghĩ. Câu trả lời tốt có bối cảnh, hành động và kết quả.')}</p></div>
+      <form className="interview-answer-form" onSubmit={reviewAnswer}><label htmlFor="interview-answer">{t('Your answer', 'Câu trả lời của bạn')}</label><textarea id="interview-answer" value={answer} onChange={event => setAnswer(event.target.value)} placeholder={t('Write as if you were speaking to an interviewer…', 'Hãy viết như đang trả lời trực tiếp với nhà tuyển dụng…')} rows={6} maxLength={2800} disabled={pending}/><div className="interview-form-footer"><small>{answer.trim().split(/\s+/).filter(Boolean).length} {t('words · Your answer is sent to Gemini for feedback.', 'từ · Câu trả lời được gửi tới Gemini để nhận góp ý.')}</small><button className="button primary" disabled={answer.trim().length < 20 || pending}>{pending ? <><span className="button-spinner"/>{t('Gemini is reviewing…', 'Gemini đang góp ý…')}</> : <>{t('Get Gemini feedback', 'Nhận góp ý từ Gemini')} <Send size={14}/></>}</button></div></form>
+      {error && <div className="interview-error" role="alert"><span>{error}</span><button className="button outline small" type="button" onClick={reviewAnswer} disabled={pending || answer.trim().length < 20}>{t('Retry', 'Thử lại')}</button></div>}
+      {feedback && <div className={`interview-feedback ${feedback.score === null ? 'without-score' : ''}`}>{feedback.score !== null && <div className="interview-score"><span>{feedback.score}</span><small>/100<br/>{t('AI practice estimate', 'AI ước lượng luyện tập')}</small></div>}<div><small>{t('GEMINI AI REVIEW · PRACTICE ESTIMATE', 'GEMINI GÓP Ý · ĐIỂM THAM KHẢO')}</small><h3>{t('Feedback on your answer', 'Góp ý cho câu trả lời')}</h3><p className="interview-feedback-summary">{feedback.summary}</p>{feedback.rubric.length>0&&<div className="interview-rubric-breakdown">{feedback.rubric.map(item=><div key={item.label}><span>{item.label}</span><b>{item.score}</b><i><em style={{width:`${item.score}%`}}/></i></div>)}</div>}{feedback.strengths.length>0&&<div className="interview-feedback-list"><b>{t('What worked', 'Điểm tốt')}</b><ul>{feedback.strengths.map(tip=><li key={tip}><CheckCircle2 size={14}/>{tip}</li>)}</ul></div>}{feedback.improvements.length>0&&<div className="interview-feedback-list"><b>{t('Try improving', 'Có thể cải thiện')}</b><ul>{feedback.improvements.map(tip=><li key={tip}><Lightbulb size={14}/>{tip}</li>)}</ul></div>}{feedback.sampleAnswer&&<div className="interview-sample-answer"><b>{t('Example revision', 'Gợi ý diễn đạt')}</b><p>{feedback.sampleAnswer}</p></div>}<button className="button outline small" onClick={nextQuestion}>{t('Try another question', 'Thử câu hỏi khác')} <ArrowRight size={13}/></button></div></div>}
+    </section><aside className="interview-aside"><article className="interview-method panel"><span className="experience-icon blue"><Sparkles size={18}/></span><h3>{t('A simple answer structure', 'Cấu trúc trả lời gợi ý')}</h3><div className="answer-framework"><span><b>S</b><strong>{t('Situation', 'Tình huống')}</strong><small>{t('Set the context', 'Nêu bối cảnh')}</small></span><span><b>A</b><strong>{t('Action', 'Hành động')}</strong><small>{t('Explain your role', 'Giải thích vai trò')}</small></span><span><b>R</b><strong>{t('Result', 'Kết quả')}</strong><small>{t('Share what changed', 'Nêu kết quả đạt được')}</small></span></div></article><article className="interview-trust"><ShieldCheck size={18}/><div><b>{t('Your answer is reviewed by Gemini', 'Gemini sẽ góp ý câu trả lời')}</b><p>{t('Your written answer and the interview question are sent to Gemini. Only the feedback is saved in this browser. Audio and video are not recorded.', 'Câu trả lời và câu hỏi phỏng vấn được gửi tới Gemini. Chỉ phần góp ý được lưu trong trình duyệt này; không ghi âm hoặc ghi hình.')}</p></div></article><article className="panel interview-history"><SectionHeading title={t('Recent practice', 'Lượt luyện tập gần đây')} sub={t('Gemini feedback saved in this browser', 'Góp ý từ Gemini được lưu trong trình duyệt')} />{(state.experiences?.interviewHistory || []).slice(0, 3).map((item, i) => <div className="interview-history-row" key={`${item.date}-${i}`}><span><Award size={14}/></span><div><b>{item.role}</b><small>{item.question}</small></div>{item.score !== null && item.score !== undefined && <strong>{item.score}</strong>}</div>)}{!state.experiences?.interviewHistory?.length && <p className="empty-history">{t('Your Gemini feedback will appear here after your first review.', 'Góp ý từ Gemini sẽ xuất hiện ở đây sau lượt luyện tập đầu tiên.')}</p>}</article></aside></div>
   </div>
 }
 

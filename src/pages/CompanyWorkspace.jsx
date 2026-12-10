@@ -176,27 +176,34 @@ function DepartmentView({ state, tasks, dept, manager, copy, vi }) {
 }
 
 function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
-  const { state, sendAssistant, language, t, mentorService } = useApp()
+  const { state, sendAssistant, language, t } = useApp()
   const [selectedId, setSelectedId] = React.useState(() => tasks.find(task => task.id === 'BD-204')?.id || activeTasks[0]?.id || tasks[0]?.id)
   const [filter, setFilter] = React.useState('all')
   const [draft, setDraft] = React.useState('')
   const [pending, setPending] = React.useState(false)
+  const [pendingPrompt, setPendingPrompt] = React.useState('')
+  const [mentorError, setMentorError] = React.useState('')
+  const [failedPrompt, setFailedPrompt] = React.useState('')
   const selected = tasks.find(task => task.id === selectedId) || tasks[0]
   const messages = state.assistantMessages.slice(-6)
-  const privacyHint = mentorService.provider === 'tokenharbor'
-    ? copy('Messages and task context go to Token Harbor/DeepSeek. Do not share personal or confidential data.', 'Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới Token Harbor/DeepSeek. Không gửi thông tin cá nhân hoặc bí mật.')
-    : mentorService.provider === 'gemini'
-      ? copy('Messages and task context go to Google Gemini. Do not share personal or confidential data.', 'Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới Google Gemini. Không gửi thông tin cá nhân hoặc bí mật.')
-      : copy('Live AI is not configured; replies use the local demo mentor.', 'Chưa cấu hình AI trực tuyến; hệ thống dùng Mentor mô phỏng.')
+  const privacyHint = copy('Messages and task context are sent to Google Gemini. Avoid sharing personal or confidential data.', 'Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới Google Gemini. Tránh gửi thông tin cá nhân hoặc bí mật.')
   const visible = tasks.filter(task => filter === 'all' || (filter === 'todo' ? ['Not Started','Overdue'].includes(task.status) : filter === 'progress' ? ['In Progress','Revision Required'].includes(task.status) : ['Submitted','Approved'].includes(task.status)))
   const displayStatus = status => status === 'Not Started' ? copy('To do', 'Cần làm') : status === 'In Progress' ? copy('In progress', 'Đang làm') : status === 'Approved' ? copy('Completed', 'Đã nộp') : status === 'Submitted' ? copy('Submitted', 'Đã nộp') : status === 'Revision Required' ? copy('Needs revision', 'Cần chỉnh sửa') : status
   async function askMentor(prompt) {
     if (!prompt.trim() || pending) return
     setPending(true)
-    try { await sendAssistant(prompt, language, selected?.id, { trackId: state.student.mentorTrack || 'marketing', roleId: state.student.mentorRole }) }
-    finally { setPending(false) }
+    setPendingPrompt(prompt)
+    setMentorError('')
+    setFailedPrompt(prompt)
+    try {
+      await sendAssistant(prompt, language, selected?.id, { trackId: state.student.mentorTrack || 'marketing', roleId: state.student.mentorRole })
+      setDraft(current => current.trim() === prompt.trim() ? '' : current)
+      setFailedPrompt('')
+    } catch (error) {
+      setMentorError(error.message || copy('Gemini could not answer. Please try again.', 'Gemini chưa thể trả lời. Hãy thử lại.'))
+    } finally { setPending(false); setPendingPrompt('') }
   }
-  function send(event) { event.preventDefault(); const question = draft.trim(); if (!question || pending) return; setDraft(''); askMentor(question) }
+  function send(event) { event.preventDefault(); const question = draft.trim(); if (!question || pending) return; askMentor(question) }
   const quickPrompts = vi ? ['Giúp chia nhỏ task', 'Review bản nháp'] : ['Break this task into steps', 'Review my draft']
   return <div className="cw-content cw-assignment-workspace">
     <div className="cw-assignment-columns">
@@ -217,10 +224,10 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
       <aside className="cw-inline-mentor">
         <div className="cw-inline-mentor-header"><span><Sparkles size={17}/></span><div><b>AI Mentor</b><small>{copy('Here to help you','Đồng hành cùng bạn')}</small></div><i/></div>
         <div className="cw-inline-mentor-context"><small>{copy('GUIDANCE FOR SELECTED TASK','GỢI Ý CHO NHIỆM VỤ ĐANG CHỌN')}</small><b>{selected ? t(selected.title) : ''}</b></div>
-        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>{message.mode==='tokenharbor'?'DeepSeek · Token Harbor':message.mode==='gemini'?mentorService.provider==='tokenharbor'?'Gemini fallback':'Gemini · AI Mentor':copy('Demo mentor','Mentor mô phỏng')}</small>}{(message.mentorUnavailable||message.geminiUnavailable)&&<small>{copy('Live AI unavailable · demo reply','AI trực tuyến chưa phản hồi · câu trả lời mô phỏng')}</small>}</div>) : <><div className="cw-inline-message"><p>{copy('Hi Minh! I can help you work through this assignment. Let’s start by clarifying the goal and splitting it into manageable steps.','Chào Minh! Mình cùng phân tích nhiệm vụ thành các bước rõ ràng nhé: xác định nhóm khách hàng mục tiêu, so sánh 3–5 đối thủ chính, rồi rút ra cơ hội cho GreenBite.')}</p></div><div className="cw-inline-message"><p>{copy('1. Define the ideal partner profile.\\n2. Compare 3–5 suitable companies.\\n3. Record evidence and a fit score for each lead.','1. Xác định nhóm khách hàng mục tiêu.\\n2. So sánh 3–5 đối thủ chính.\\n3. Rút ra cơ hội cho GreenBite.')}</p></div></>}</div>
-        {pending&&<div className="cw-mentor-pending">{copy('Mentor is thinking…','Mentor đang phản hồi…')}</div>}
+        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>Gemini · AI Mentor</small>}</div>) : !pendingPrompt&&<div className="cw-inline-empty">{copy('Ask Gemini about the selected task. Your question is kept if Gemini cannot respond.', 'Hỏi Gemini về nhiệm vụ đang chọn. Câu hỏi vẫn được giữ nếu Gemini chưa thể phản hồi.')}</div>}{pendingPrompt&&<div className="cw-inline-message from-user cw-inline-pending"><p>{pendingPrompt}</p></div>}{pending&&<div className="cw-inline-message cw-inline-thinking"><p>{copy('Gemini is preparing a reply…','Gemini đang chuẩn bị phản hồi…')}</p></div>}</div>
+        {mentorError&&<div className="cw-inline-error" role="alert"><span>{mentorError}</span><button type="button" onClick={()=>askMentor(failedPrompt)} disabled={pending||!failedPrompt}>{copy('Retry','Thử lại')}</button></div>}
         <div className="cw-mentor-quick-actions">{quickPrompts.map((prompt,index)=><button key={prompt} onClick={()=>askMentor(index===0?(vi?'Hãy chia nhỏ nhiệm vụ này thành các bước thực hiện có đầu ra và tiêu chí kiểm tra.':'Break this assignment into manageable steps with deliverables and check criteria.'):(vi?'Hãy review bản nháp của tôi theo tiêu chí trong brief và chỉ ra điểm cần cải thiện.':'Review my draft against the assignment brief and identify what to improve.'))}>{prompt}</button>)}</div>
-        <form className="cw-inline-mentor-form" onSubmit={send}><input value={draft} onChange={event=>setDraft(event.target.value)} placeholder={copy('Ask AI Mentor…','Hỏi AI Mentor…')} aria-label={copy('Ask AI Mentor','Hỏi AI Mentor')}/><button disabled={pending||!draft.trim()} aria-label={copy('Send message','Gửi tin nhắn')}><ArrowRight size={16}/></button></form>
+        <form className="cw-inline-mentor-form" onSubmit={send}><input value={draft} onChange={event=>setDraft(event.target.value)} placeholder={copy('Ask Gemini Mentor…','Hỏi Mentor Gemini…')} aria-label={copy('Ask Gemini Mentor','Hỏi Mentor Gemini')} disabled={pending}/><button disabled={pending||!draft.trim()} aria-label={copy('Send message','Gửi tin nhắn')}><ArrowRight size={16}/></button></form>
         <small className="cw-inline-privacy">{privacyHint}</small>
         <Link className="cw-open-full-mentor" to="/app/assistant">{copy('Open full AI Mentor','Mở Mentor AI')} <ArrowRight size={12}/></Link>
       </aside>

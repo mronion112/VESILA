@@ -1,5 +1,5 @@
 export const initialState = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   role: 'Student',
   premium: { active: false, planId: 'free', purchasedAt: null, expiresAt: null, history: [] },
   demoTime: '2026-11-27T09:00:00.000Z',

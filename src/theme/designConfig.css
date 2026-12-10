@@ -1273,3 +1273,18 @@ h6,
 .vesila-dark-mode .landing-refresh .ep-status { color: #75e5b8; background: var(--vesila-green-soft); }
 .vesila-dark-mode .landing-refresh .ep-logo { color: #a8ebd2; background: #123a30; }
 .vesila-dark-mode .landing-refresh .product-glow { background: radial-gradient(ellipse, #1b3156 0, #14243d80 45%, transparent 72%); }
+
+.vesila-dark-mode .assistant-request-error,
+.vesila-dark-mode .interview-error { color: #ffd9d2; background: #3a2328; border-color: #74434a; }
+.vesila-dark-mode .assistant-request-error p,
+.vesila-dark-mode .interview-error p { color: #e6b8b0; }
+.vesila-dark-mode .assistant-request-error .button,
+.vesila-dark-mode .interview-error .button { color: var(--vesila-ink); }
+.vesila-dark-mode .cw-inline-empty { color: var(--vesila-muted); }
+.vesila-dark-mode .cw-inline-error { color: #ffd9d2; background: #3a2328; border-color: #74434a; }
+.vesila-dark-mode .cw-inline-error>button { color: #ffd9d2; background: #172944; border-color: #74434a; }
+.vesila-dark-mode .interview-feedback-summary,
+.vesila-dark-mode .interview-feedback-list li { color: var(--vesila-muted); }
+.vesila-dark-mode .interview-feedback-list>b,
+.vesila-dark-mode .interview-sample-answer>b { color: var(--vesila-ink); }
+.vesila-dark-mode .interview-sample-answer { color: var(--vesila-muted); background: var(--vesila-surface-soft); border-color: var(--vesila-line); }
