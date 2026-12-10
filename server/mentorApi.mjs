@@ -64,7 +64,7 @@ function isGeminiQuotaError(status, details) {
 }
 
 function isGeminiKeyError(status, details) {
-  return [400, 401, 403].includes(status) && /api.?key|credential|unauthenticated|permission_denied|access_token_type_unsupported|invalid.?key|revoked|expired/i.test(details)
+  return [400, 401, 403].includes(status) && /api.?key|credential|unauthenticated|permission_denied|access_token_type_unsupported|invalid.?key|revoked|expired|billing|free tier.*not available|enable billing|billing account|access denied|not authorized/i.test(details)
 }
 
 function shouldRotateTokenHarborKey(status, details) {
@@ -111,7 +111,7 @@ export function createMentorHandler({
   const selectedGeminiModel = model || geminiModel
 
   return async function handleMentor(req, res) {
-    const primaryProvider = configuredTokenHarborKeys.length ? 'tokenharbor' : configuredGeminiKeys.length ? 'gemini' : 'demo'
+    const primaryProvider = configuredGeminiKeys.length ? 'gemini' : configuredTokenHarborKeys.length ? 'tokenharbor' : 'demo'
     const primaryModel = primaryProvider === 'tokenharbor' ? tokenHarborModel : primaryProvider === 'gemini' ? selectedGeminiModel : ''
     if (req.method === 'GET') {
       return sendJson(res, 200, {
@@ -170,11 +170,57 @@ export function createMentorHandler({
     const contents = makeContents(history, message)
     const systemPrompt = buildMentorSystemPrompt({ track, role, language: body.language, task })
 
+    let geminiFailure = ''
+    let geminiFailureKind = ''
+    if (configuredGeminiKeys.length) {
+      // Gemini is the primary provider. Try each configured key in order before falling back.
+      for (const apiKey of configuredGeminiKeys) {
+        let response
+        try {
+          response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:generateContent`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+            signal: AbortSignal.timeout(25_000),
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.55, maxOutputTokens: 800 }
+            })
+          })
+        } catch {
+          geminiFailure = 'Gemini could not be reached.'
+          break
+        }
+
+        const result = await response.json().catch(() => ({}))
+        if (response.ok) {
+          const reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
+          if (reply) return sendJson(res, 200, { reply, mode: 'gemini', provider: 'Gemini', model: selectedGeminiModel })
+          geminiFailure = 'Gemini returned an empty response.'
+          break
+        }
+
+        const details = `${result.error?.status || ''} ${result.error?.message || ''}`
+        if (isGeminiQuotaError(response.status, details)) {
+          geminiFailure = 'All configured Gemini keys reached a quota or rate limit.'
+          geminiFailureKind = 'quota'
+          continue
+        }
+        if (isGeminiKeyError(response.status, details)) {
+          geminiFailure = 'Gemini rejected this API key or project access.'
+          geminiFailureKind = 'key'
+          continue
+        }
+        geminiFailure = 'Gemini could not complete this reply.'
+        break
+      }
+    }
+
     let tokenHarborFailure = ''
     let tokenHarborFailureStatus = 502
     if (configuredTokenHarborKeys.length) {
+      // Harbor is the secondary provider; try all Harbor keys only after Gemini keys fail.
       for (let attempt = 0; attempt < configuredTokenHarborKeys.length; attempt += 1) {
-        // Keep the configured order deterministic: key 1, then key 2, then key 3.
         const apiKey = configuredTokenHarborKeys[attempt]
         let response
         try {
@@ -182,16 +228,10 @@ export function createMentorHandler({
             method: 'POST',
             headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
             signal: AbortSignal.timeout(25_000),
-            body: JSON.stringify({
-              model: tokenHarborModel,
-              messages: makeOpenAiMessages(contents, systemPrompt),
-              temperature: 0.55,
-              max_tokens: 800
-            })
+            body: JSON.stringify({ model: tokenHarborModel, messages: makeOpenAiMessages(contents, systemPrompt), temperature: 0.55, max_tokens: 800 })
           })
         } catch {
           tokenHarborFailure = 'Token Harbor could not be reached.'
-          tokenHarborFailureStatus = 502
           break
         }
 
@@ -206,61 +246,12 @@ export function createMentorHandler({
       }
     }
 
-    // Gemini is an explicit secondary provider. It only runs after all configured Token Harbor keys fail.
-    if (configuredGeminiKeys.length) {
-      let lastGeminiError = ''
-      let geminiFailureKind = ''
-
-      for (let attempt = 0; attempt < configuredGeminiKeys.length; attempt += 1) {
-        // Gemini follows the same ordered fallback after every Harbor key has failed.
-        const apiKey = configuredGeminiKeys[attempt]
-        let response
-        try {
-          response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:generateContent`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-            signal: AbortSignal.timeout(25_000),
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig: { temperature: 0.55, maxOutputTokens: 800 }
-            })
-          })
-        } catch {
-          lastGeminiError = 'Gemini could not be reached.'
-          break
-        }
-
-        const result = await response.json().catch(() => ({}))
-        if (response.ok) {
-          const reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
-          if (reply) return sendJson(res, 200, { reply, mode: 'gemini', provider: 'Gemini', model: selectedGeminiModel })
-          lastGeminiError = 'Gemini returned an empty response.'
-          break
-        }
-
-        const details = `${result.error?.status || ''} ${result.error?.message || ''}`
-        if (isGeminiQuotaError(response.status, details)) {
-          lastGeminiError = 'All configured Gemini keys reached a quota or rate limit.'
-          geminiFailureKind = 'quota'
-          continue
-        }
-        if (isGeminiKeyError(response.status, details)) {
-          lastGeminiError = 'Gemini rejected this API key.'
-          geminiFailureKind = 'key'
-          continue
-        }
-        lastGeminiError = 'Gemini could not complete this reply.'
-        break
-      }
-
-      if (geminiFailureKind === 'quota') return sendJson(res, 429, { error: 'All configured Gemini keys reached a quota or rate limit.' })
-      if (geminiFailureKind === 'key') return sendJson(res, 401, { error: 'Gemini rejected all configured API keys. Replace or re-enable a key in Google AI Studio.' })
-      return sendJson(res, 502, { error: tokenHarborFailure ? `${tokenHarborFailure} Gemini fallback is also unavailable.` : lastGeminiError || 'Gemini is temporarily unavailable. Please try again.' })
+    if (geminiFailure || tokenHarborFailure) {
+      const details = [geminiFailure, tokenHarborFailure].filter(Boolean).join(' ')
+      const status = tokenHarborFailureStatus === 429 || geminiFailureKind === 'quota' ? 429 : [401, 402, 403].includes(tokenHarborFailureStatus) || geminiFailureKind === 'key' ? 401 : 502
+      return sendJson(res, status, { error: details || 'AI providers could not complete this reply. Please try again.' })
     }
 
-    if (tokenHarborFailureStatus === 429) return sendJson(res, 429, { error: 'All configured Token Harbor keys reached a rate limit or model allowance.' })
-    if ([401, 402, 403].includes(tokenHarborFailureStatus)) return sendJson(res, 401, { error: 'Token Harbor rejected all configured keys or their balance is unavailable.' })
-    return sendJson(res, 502, { error: tokenHarborFailure || 'Token Harbor could not complete this reply. Check the model and API key configuration.' })
+    return sendJson(res, 502, { error: 'AI providers could not complete this reply. Check the provider configuration.' })
   }
 }

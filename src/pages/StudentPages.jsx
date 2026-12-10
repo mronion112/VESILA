@@ -159,8 +159,8 @@ export function AssistantPage() {
         : `History stays in this browser. Messages, recent history, and task context go to Token Harbor/DeepSeek${mentorService.fallbackConfigured ? '; Gemini is used only as fallback' : ''}. Provider terms apply. Do not share personal or confidential data.`
       : mentorService.provider === 'gemini'
         ? vi
-          ? 'Lịch sử lưu trên trình duyệt. Tin nhắn, lịch sử gần đây và ngữ cảnh nhiệm vụ được gửi tới Google Gemini. Không gửi thông tin cá nhân hoặc bí mật.'
-          : 'History stays in this browser. Messages, recent history, and task context go to Google Gemini. Do not share personal or confidential data.'
+          ? `Lịch sử lưu trên trình duyệt. Tin nhắn, lịch sử gần đây và ngữ cảnh nhiệm vụ được gửi tới Google Gemini${mentorService.fallbackConfigured ? '; Token Harbor/DeepSeek chỉ dùng khi Gemini không khả dụng' : ''}. Không gửi thông tin cá nhân hoặc bí mật.`
+          : `History stays in this browser. Messages, recent history, and task context go to Google Gemini${mentorService.fallbackConfigured ? '; Token Harbor/DeepSeek is used only if Gemini is unavailable' : ''}. Do not share personal or confidential data.`
         : vi
           ? 'Chưa cấu hình AI trực tuyến; Mentor đang dùng phản hồi mô phỏng. Lịch sử lưu trên trình duyệt.'
           : 'No live AI provider is configured; Mentor uses demo replies. History stays in this browser.'
