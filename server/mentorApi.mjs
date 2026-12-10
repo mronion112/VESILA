@@ -109,8 +109,6 @@ export function createMentorHandler({
   const configuredTokenHarborKeys = tokenHarborKeys.length ? tokenHarborKeys : []
   const configuredGeminiKeys = geminiKeys.length ? geminiKeys : apiKeys
   const selectedGeminiModel = model || geminiModel
-  let nextTokenHarborKeyIndex = 0
-  let nextGeminiKeyIndex = 0
 
   return async function handleMentor(req, res) {
     const primaryProvider = configuredTokenHarborKeys.length ? 'tokenharbor' : configuredGeminiKeys.length ? 'gemini' : 'demo'
@@ -175,11 +173,9 @@ export function createMentorHandler({
     let tokenHarborFailure = ''
     let tokenHarborFailureStatus = 502
     if (configuredTokenHarborKeys.length) {
-      const start = nextTokenHarborKeyIndex % configuredTokenHarborKeys.length
-      nextTokenHarborKeyIndex = (nextTokenHarborKeyIndex + 1) % configuredTokenHarborKeys.length
-
       for (let attempt = 0; attempt < configuredTokenHarborKeys.length; attempt += 1) {
-        const apiKey = configuredTokenHarborKeys[(start + attempt) % configuredTokenHarborKeys.length]
+        // Keep the configured order deterministic: key 1, then key 2, then key 3.
+        const apiKey = configuredTokenHarborKeys[attempt]
         let response
         try {
           response = await fetchImpl(tokenHarborEndpoint, {
@@ -212,13 +208,12 @@ export function createMentorHandler({
 
     // Gemini is an explicit secondary provider. It only runs after all configured Token Harbor keys fail.
     if (configuredGeminiKeys.length) {
-      const start = nextGeminiKeyIndex % configuredGeminiKeys.length
-      nextGeminiKeyIndex = (nextGeminiKeyIndex + 1) % configuredGeminiKeys.length
       let lastGeminiError = ''
       let geminiFailureKind = ''
 
       for (let attempt = 0; attempt < configuredGeminiKeys.length; attempt += 1) {
-        const apiKey = configuredGeminiKeys[(start + attempt) % configuredGeminiKeys.length]
+        // Gemini follows the same ordered fallback after every Harbor key has failed.
+        const apiKey = configuredGeminiKeys[attempt]
         let response
         try {
           response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:generateContent`, {
