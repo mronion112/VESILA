@@ -90,32 +90,33 @@ export function createMentorHandler({
     if (req.method === 'GET') {
       return sendJson(res, 200, {
         configured: Boolean(configuredGeminiKeys.length),
-        provider: configuredGeminiKeys.length ? 'gemini' : 'unavailable',
+        provider: configuredGeminiKeys.length ? 'vesi-ai-mentor' : 'unavailable',
         model: configuredGeminiKeys.length ? selectedGeminiModel : '',
+        connection: configuredGeminiKeys.length ? 'not_checked' : 'missing_keys',
         fallbackConfigured: false,
         rateLimit: rateLimiter.mode
       })
     }
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'Use POST for Mentor AI.' })
     if (!configuredGeminiKeys.length) {
-      return sendJson(res, 503, { error: 'VESI AI Mentor is not enabled on this deployment. Configure its AI API key in Vercel and redeploy.' })
+      return sendJson(res, 503, { error: 'VESI AI Mentor is not enabled on this deployment. Configure its AI API key in Vercel and redeploy.', errorCode: 'NOT_CONFIGURED' })
     }
 
     const contentType = String(req.headers?.['content-type'] || '')
-    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return sendJson(res, 415, { error: 'Send Mentor AI requests as application/json.' })
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return sendJson(res, 415, { error: 'Send Mentor AI requests as application/json.', errorCode: 'INVALID_CONTENT_TYPE' })
     const origin = req.headers?.origin
     if (origin) {
       const requestHost = req.headers?.['x-forwarded-host'] || req.headers?.host
       let originHost = ''
       try { originHost = new URL(origin).host.toLowerCase() } catch { /* Invalid Origin is rejected below. */ }
       if (!originHost || !requestHost || originHost !== String(requestHost).toLowerCase()) {
-        return sendJson(res, 403, { error: 'This origin is not allowed to use the Mentor AI service.' })
+        return sendJson(res, 403, { error: 'This origin is not allowed to use the Mentor AI service.', errorCode: 'ORIGIN_REJECTED' })
       }
     }
 
     const limit = await rateLimiter.check(req)
-    if (limit.unavailable) return sendJson(res, 503, { error: 'The Mentor AI request limit is temporarily unavailable. Please try again.' })
-    if (!limit.allowed) return sendJson(res, 429, { error: 'You have reached the Mentor AI request limit. Please try again later.' }, { 'retry-after': String(limit.retryAfter || 60) })
+    if (limit.unavailable) return sendJson(res, 503, { error: 'The Mentor AI request limit is temporarily unavailable. Please try again.', errorCode: 'RATE_LIMITER_UNAVAILABLE' })
+    if (!limit.allowed) return sendJson(res, 429, { error: 'You have reached the Mentor AI request limit. Please try again later.', errorCode: 'RATE_LIMITED' }, { 'retry-after': String(limit.retryAfter || 60) })
 
     let body
     try { body = await readJson(req) }
@@ -145,14 +146,15 @@ export function createMentorHandler({
     const systemPrompt = buildMentorSystemPrompt({ track, role, language: body.language, task })
 
     let lastFailure = 'VESI AI Mentor could not complete this reply.'
-    let sawQuota = false
-    let sawKeyRejection = false
-    let sawNetworkFailure = false
-    let sawModelFailure = false
+    let lastFailureCode = 'UPSTREAM_UNAVAILABLE'
+    let lastFailureStatus = 502
+    let keyAttempts = 0
     if (configuredGeminiKeys.length) {
-      // Gemini is the only enabled AI provider. Rotate through every configured key
-      // on quota, project access, or transient network failures; never fake a reply.
-      for (const apiKey of configuredGeminiKeys) {
+      // VESI uses the configured Gemini provider, but the API is branded as VESI.
+      // Rotate keys for key-specific access errors and transient failures. A quota
+      // response is project-wide, so stop and honor it instead of trying more keys.
+      for (const [keyIndex, apiKey] of configuredGeminiKeys.entries()) {
+        keyAttempts += 1
         let response
         try {
           response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:generateContent`, {
@@ -162,49 +164,103 @@ export function createMentorHandler({
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
-              generationConfig: { temperature: 0.55, maxOutputTokens: 800 }
+              // Use Gemini 3's default sampling settings. Minimal thinking makes
+              // this short coaching conversation faster and keeps token use down.
+              generationConfig: {
+                maxOutputTokens: 1200,
+                ...(/^gemini-3(?:\.\d+)?-/i.test(selectedGeminiModel)
+                  ? { thinkingConfig: { thinkingLevel: 'minimal' } }
+                  : {})
+              }
             })
           })
         } catch {
           lastFailure = 'Could not reach VESI AI Mentor. Check your connection and try again.'
-          sawNetworkFailure = true
+          lastFailureCode = 'UPSTREAM_UNAVAILABLE'
+          lastFailureStatus = 503
+          console.warn('[VESI AI Mentor] Provider request timed out or could not connect.', { model: selectedGeminiModel, keyAttempt: keyIndex + 1 })
           continue
         }
 
         const result = await response.json().catch(() => ({}))
         if (response.ok) {
           const reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
-          if (reply) return sendJson(res, 200, { reply, mode: 'gemini', provider: 'Gemini', model: selectedGeminiModel })
+          if (reply) return sendJson(res, 200, {
+            reply,
+            mode: 'vesi-live',
+            provider: 'VESI AI Mentor',
+            model: selectedGeminiModel,
+            keyAttempts
+          })
+          if (result.promptFeedback?.blockReason) {
+            return sendJson(res, 422, {
+              error: 'VESI AI Mentor could not answer this prompt. Please rephrase it and try again.',
+              errorCode: 'PROMPT_BLOCKED'
+            })
+          }
           lastFailure = 'VESI AI Mentor returned an empty response. Please try again.'
+          lastFailureCode = 'EMPTY_RESPONSE'
+          lastFailureStatus = 502
+          console.warn('[VESI AI Mentor] Provider returned no text candidate.', {
+            model: selectedGeminiModel,
+            keyAttempt: keyIndex + 1,
+            finishReason: result.candidates?.[0]?.finishReason || 'unknown'
+          })
           continue
         }
 
         const details = `${result.error?.status || ''} ${result.error?.message || ''}`
+        console.warn('[VESI AI Mentor] Provider rejected a request.', {
+          model: selectedGeminiModel,
+          status: response.status,
+          providerStatus: result.error?.status || 'unknown',
+          keyAttempt: keyIndex + 1
+        })
         if (isGeminiQuotaError(response.status, details)) {
-          lastFailure = 'VESI AI Mentor has reached its request quota or rate limit. Try again later.'
-          sawQuota = true
-          continue
+          const retryAfter = Number(response.headers?.get?.('retry-after')) || 60
+          return sendJson(res, 429, {
+            error: 'VESI AI Mentor has reached its request quota or rate limit. Try again later.',
+            errorCode: 'UPSTREAM_QUOTA',
+            provider: 'VESI AI Mentor',
+            model: selectedGeminiModel,
+            keyAttempts
+          }, { 'retry-after': String(Math.max(1, Math.ceil(retryAfter))) })
         }
         if (isGeminiKeyError(response.status, details)) {
           lastFailure = 'VESI AI Mentor could not access its configured AI account. Check the server API key and provider access.'
-          sawKeyRejection = true
+          lastFailureCode = 'UPSTREAM_AUTH'
+          lastFailureStatus = 401
           continue
         }
         if (response.status === 404) {
-          lastFailure = 'The configured VESI AI model was not found. Check the AI model setting in Vercel.'
-          sawModelFailure = true
-          continue
+          return sendJson(res, 404, {
+            error: 'The configured VESI AI model was not found. Check the AI model setting in Vercel.',
+            errorCode: 'MODEL_NOT_FOUND',
+            provider: 'VESI AI Mentor',
+            model: selectedGeminiModel,
+            keyAttempts
+          })
         }
         if (response.status >= 500) {
           lastFailure = 'VESI AI Mentor is temporarily unavailable. Please try again.'
-          sawNetworkFailure = true
+          lastFailureCode = 'UPSTREAM_UNAVAILABLE'
+          lastFailureStatus = 503
           continue
         }
-        lastFailure = 'VESI AI Mentor could not accept this request. Please shorten the message and try again.'
+        lastFailure = response.status === 400
+          ? 'VESI AI Mentor rejected the request settings. Check the selected model and its supported options.'
+          : 'VESI AI Mentor could not accept this request. Please check the message and try again.'
+        lastFailureCode = response.status === 400 ? 'INVALID_REQUEST_SETTINGS' : 'REQUEST_REJECTED'
+        lastFailureStatus = response.status === 400 ? 400 : 502
         break
       }
     }
-    const status = sawQuota ? 429 : sawKeyRejection && !sawNetworkFailure && !sawModelFailure ? 401 : sawNetworkFailure ? 503 : 502
-    return sendJson(res, status, { error: lastFailure })
+    return sendJson(res, lastFailureStatus, {
+      error: lastFailure,
+      errorCode: lastFailureCode,
+      provider: 'VESI AI Mentor',
+      model: selectedGeminiModel,
+      keyAttempts
+    })
   }
 }

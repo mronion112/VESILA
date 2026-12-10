@@ -142,7 +142,8 @@ export function AssistantPage() {
       setPendingPrompt('')
       return true
     } catch (error) {
-      setRequestError(error.message || t('VESI AI Mentor could not answer. Your message is still here; try again.', 'VESI AI Mentor chưa thể trả lời. Nội dung vẫn được giữ lại; hãy thử lại.'))
+      const detail = error.message || t('VESI AI Mentor could not answer. Your message is still here; try again.', 'VESI AI Mentor chưa thể trả lời. Nội dung vẫn được giữ lại; hãy thử lại.')
+      setRequestError(error.code ? `${detail} · ${t('Error code', 'Mã lỗi')}: ${error.code}` : detail)
       setPendingPrompt('')
       return false
     } finally { setPending(false) }
@@ -156,24 +157,29 @@ export function AssistantPage() {
   }
   const messages=state.assistantMessages
   const lastMode = [...messages].reverse().find(message => message.role === 'assistant')?.mode
+  const hasLiveReply = ['vesi-live', 'gemini'].includes(lastMode)
   const mentorStatus = requestError
     ? (vi ? 'VESI CẦN THỬ LẠI' : 'VESI RETRY')
-    : lastMode === 'gemini'
+    : hasLiveReply
       ? (vi ? 'VESI ĐANG HOẠT ĐỘNG' : 'VESI LIVE')
       : mentorService.checking
         ? (vi ? 'ĐANG KẾT NỐI VESI' : 'CONNECTING TO VESI')
         : mentorService.status === 'configured'
-          ? (vi ? 'VESI ĐÃ CẤU HÌNH' : 'VESI CONFIGURED')
+          ? (vi ? 'ĐÃ NẠP KEY · KIỂM TRA KHI GỬI' : 'KEYS LOADED · TEST ON SEND')
           : mentorService.status === 'missing'
             ? (vi ? 'VESI CHƯA CẤU HÌNH' : 'VESI NOT CONFIGURED')
             : (vi ? 'CHƯA KIỂM TRA ĐƯỢC VESI' : 'VESI STATUS UNKNOWN')
   const privacyNotice = mentorService.checking
     ? (vi ? 'Đang kiểm tra VESI AI Mentor. Lịch sử hội thoại được lưu trên trình duyệt.' : 'Checking VESI AI Mentor. Conversation history is saved in this browser.')
-    : vi
-      ? 'Lịch sử hội thoại lưu trên trình duyệt. Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới VESI AI Mentor để xử lý. Tránh gửi dữ liệu cá nhân hoặc bí mật.'
-      : 'Conversation history stays in this browser. Messages and task context are sent to VESI AI Mentor for processing. Avoid sharing personal or confidential data.'
+    : mentorService.configured && !hasLiveReply
+      ? (vi
+        ? 'Máy chủ đã nhận API key, nhưng điều đó chưa xác nhận VESI có thể trả lời. Gửi câu hỏi để kiểm tra kết nối thực tế. Hội thoại lưu trên trình duyệt; tránh gửi dữ liệu cá nhân hoặc bí mật.'
+        : 'The server has loaded the API keys, but that does not confirm VESI can answer yet. Send a question to verify the live connection. Conversation history stays in this browser; avoid personal or confidential data.')
+      : vi
+        ? 'Lịch sử hội thoại lưu trên trình duyệt. Tin nhắn và ngữ cảnh nhiệm vụ được gửi tới VESI AI Mentor để xử lý. Tránh gửi dữ liệu cá nhân hoặc bí mật.'
+        : 'Conversation history stays in this browser. Messages and task context are sent to VESI AI Mentor for processing. Avoid sharing personal or confidential data.'
   const MentorIcon = trackId === 'it' ? Code2 : Megaphone
-  return <><PageTitle eyebrow={t('VESI AI MENTOR · INDUSTRY COACH','VESI AI MENTOR · ĐÚNG CHUYÊN NGÀNH')} title="VESI AI Mentor" description={vi ? 'Chọn ngành và vị trí để nhận hướng dẫn, job brief cùng tiêu chí bàn giao sát công việc thực tế.' : 'Choose a field and role for relevant coaching, job briefs, and practical handover criteria.'} action={<Badge tone="ai-demo">{mentorStatus}</Badge>}/><div className="assistant-layout"><div className="assistant-main panel">
+  return <><PageTitle eyebrow={t('VESI AI MENTOR · INDUSTRY COACH','VESI AI MENTOR · ĐÚNG CHUYÊN NGÀNH')} title="VESI AI Mentor" description={vi ? 'Chọn ngành và vị trí để nhận hướng dẫn, job brief cùng tiêu chí bàn giao sát công việc thực tế.' : 'Choose a field and role for relevant coaching, job briefs, and practical handover criteria.'} action={<Badge tone={hasLiveReply ? 'approved' : requestError || !mentorService.configured ? 'warning' : 'ai-demo'}>{mentorStatus}</Badge>}/><div className="assistant-layout"><div className="assistant-main panel">
     <div className="assistant-context-bar"><div className="assistant-context-copy"><span className="assistant-context-icon"><BriefcaseSmall/></span><span><small>{t('CURRENT TASK CONTEXT','NGỮ CẢNH NHIỆM VỤ')}</small><b>{contextTask?.title || t('No open task','Không có nhiệm vụ đang mở')}</b></span></div><div className="assistant-context-controls"><label className="sr-only" htmlFor="assistant-task-select">{t('Choose a task for Mentor AI','Chọn nhiệm vụ cho Mentor AI')}</label><select id="assistant-task-select" value={contextTask?.id || ''} onChange={e=>setSelectedTaskId(e.target.value)}><option value="">{t('Auto-select active task','Tự chọn nhiệm vụ đang làm')}</option>{availableTasks.map(task=><option value={task.id} key={task.id}>{task.id} · {task.title}</option>)}</select>{contextTask&&<Link to={`/app/tasks/${contextTask.id}`} className="assistant-task-link">{t('Open task','Mở nhiệm vụ')} <ArrowUpRight size={13}/></Link>}</div></div>
     {contextTask&&<p className="assistant-task-brief">{contextTask.desc} <span>{t(contextTask.status)} · {formatDue(contextTask,state.demoOffset||0,language)}</span></p>}
     <section className="mentor-track-card" aria-label={vi ? 'Cấu hình VESI AI Mentor' : 'VESI AI Mentor configuration'}>
@@ -182,10 +188,10 @@ export function AssistantPage() {
       <div className="mentor-job-brief"><div><small>{vi ? 'JOB BRIEF MÔ PHỎNG' : 'SIMULATED JOB BRIEF'}</small><p>{mentorRole.brief[language]}</p></div><span className="mentor-job-output"><b>{vi ? 'Đầu ra' : 'Deliverables'}</b>{mentorRole.outputs[language]}</span><button className="plain-link" type="button" disabled={pending} onClick={()=>ask(vi ? `Hãy hướng dẫn tôi bắt đầu job brief này theo từng bước. Brief: ${mentorRole.brief.vi} Cho biết đầu ra, cách tự kiểm tra và một câu hỏi cần làm rõ với quản lý.` : `Coach me through starting this job brief step by step. Brief: ${mentorRole.brief.en} Define deliverables, a self-review, and one question to clarify with my manager.`)}>{vi ? 'Lập kế hoạch job' : 'Plan this job'} <ArrowRight size={13}/></button></div>
     </section>
     <div className="assistant-intro"><span className="assistant-logo"><Sparkles size={22}/></span><h2>{vi ? 'Hôm nay bạn muốn cùng mentor xử lý việc gì?' : 'What would you like to work through today?'}</h2><p>{vi ? 'Mentor chia việc thành bước nhỏ, góp ý dựa trên minh chứng và giúp bạn bàn giao sản phẩm rõ ràng.' : 'Your mentor breaks work into steps, gives evidence-led feedback, and helps you hand over a clear deliverable.'}</p></div>
-    <div className="assistant-workflows"><div className="assistant-section-heading"><div><b>{t('QUICK WORKFLOWS','THAO TÁC NHANH')}</b><small>{t('Start with a practical outcome','Bắt đầu từ kết quả cụ thể')}</small></div></div><div className="assistant-workflow-grid">{prompts.map(({title,detail,prompt,icon:Icon})=><button className="assistant-workflow" key={title} onClick={()=>ask(prompt)}><span><Icon size={16}/></span><b>{title}</b><small>{detail}</small><ArrowUpRight className="assistant-workflow-arrow" size={14}/></button>)}</div></div>
+    <div className="assistant-workflows"><div className="assistant-section-heading"><div><b>{t('QUICK WORKFLOWS','THAO TÁC NHANH')}</b><small>{t('Start with a practical outcome','Bắt đầu từ kết quả cụ thể')}</small></div></div><div className="assistant-workflow-grid">{prompts.map(({title,detail,prompt,icon:Icon})=><button className="assistant-workflow" key={title} disabled={pending} onClick={()=>ask(prompt)}><span><Icon size={16}/></span><b>{title}</b><small>{detail}</small><ArrowUpRight className="assistant-workflow-arrow" size={14}/></button>)}</div></div>
     <div className="assistant-chat-heading"><div><b>{t('VESI AI Mentor conversation','Trao đổi với VESI AI Mentor')}</b><small>{privacyNotice}</small></div><button className="assistant-clear" disabled={!messages.length||pending} onClick={clearAssistant}><X size={14}/>{t('Clear conversation','Xóa hội thoại')}</button></div>
     {messages.length>0||pending||pendingPrompt?<div className="assistant-chat" role="log" aria-live="polite">{messages.map((m,i)=><div className={`assistant-message ${m.role}`} key={`${i}-${m.role}`} >{m.role==='assistant'&&<span className="assistant-mini"><Sparkles size={12}/></span>}<div className="assistant-message-content"><p>{m.text}</p>{m.role==='assistant'&&<small className="assistant-message-mode">VESI · AI Mentor</small>}</div></div>)}{pendingPrompt&&<div className="assistant-message user"><div className="assistant-message-content"><p>{pendingPrompt}</p></div></div>}{pending&&<div className="assistant-message assistant-typing"><span className="assistant-mini"><LoaderCircle size={13}/></span><p>{vi?'VESI đang soạn phản hồi…':'VESI is preparing a reply…'}</p></div>}</div>:<div className="assistant-empty"><span><MessageCircle size={18}/></span><b>{t('Your conversation starts here','Cuộc trò chuyện sẽ bắt đầu tại đây')}</b><small>{t('Try a workflow above or ask about your selected task.','Chọn một thao tác nhanh hoặc hỏi về nhiệm vụ đang chọn.')}</small></div>}
-    {!mentorService.checking&&mentorService.status==='missing'&&<div className="assistant-request-error" role="alert"><div><b>{vi?'VESI AI Mentor chưa được bật cho bản deploy này':'VESI AI Mentor is not enabled for this deployment'}</b><p>{vi?'Kiểm tra API key của VESI trong Vercel → Environment Variables, bật Production rồi redeploy.':'Check the VESI AI API key in Vercel → Environment Variables, enable Production, then redeploy.'}</p></div></div>}
+    {!mentorService.checking&&mentorService.status==='missing'&&<div className="assistant-request-error" role="alert"><div><b>{vi?'VESI AI Mentor chưa được cấu hình trên máy chủ':'VESI AI Mentor is not configured on the server'}</b><p>{vi?'Kiểm tra GEMINI_API_KEYS trong Vercel Environment Variables hoặc .env.vercel ở local, sau đó redeploy hoặc khởi động lại máy chủ.':'Check GEMINI_API_KEYS in Vercel Environment Variables or local .env.vercel, then redeploy or restart the server.'}</p></div></div>}
     {!mentorService.checking&&mentorService.status==='unreachable'&&<div className="assistant-request-error" role="status"><div><b>{vi?'Chưa kiểm tra được kết nối VESI':'Could not verify the VESI connection'}</b><p>{vi?'Bạn vẫn có thể gửi câu hỏi; hệ thống sẽ kiểm tra kết nối khi gọi API.':'You can still send a question; the API connection will be checked when you submit it.'}</p></div></div>}
     {requestError&&<div className="assistant-request-error" role="alert"><div><b>{vi?'VESI AI Mentor chưa trả lời':'VESI AI Mentor did not reply'}</b><p>{requestError}</p></div><button className="button outline small" type="button" disabled={pending||!failedPrompt} onClick={()=>ask(failedPrompt)}>{t('Retry','Thử lại')} <ArrowRight size={13}/></button></div>}
     <form className="assistant-input" onSubmit={send}>

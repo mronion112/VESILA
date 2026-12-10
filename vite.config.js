@@ -6,14 +6,12 @@ import { createMentorRateLimiter } from './server/mentorRateLimit.mjs'
 
 function mentorApiPlugin(env) {
   const handleMentor = createMentorHandler({
-    tokenHarborKeys: parseApiKeys(env.TOKENHARBOR_API_KEYS),
-    tokenHarborModel: env.TOKENHARBOR_MODEL || 'deepseek-v4.1-flash',
     geminiKeys: parseApiKeys(env.GEMINI_API_KEYS),
     geminiModel: env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
     rateLimiter: createMentorRateLimiter({
       redisUrl: env.UPSTASH_REDIS_REST_URL,
       redisToken: env.UPSTASH_REDIS_REST_TOKEN,
-      hashSecret: env.MENTOR_RATE_LIMIT_HASH_SECRET || env.TOKENHARBOR_API_KEYS?.split(/[\n,;]+/)[0] || env.GEMINI_API_KEYS?.split(/[\n,;]+/)[0] || 'vesila-local-rate-limit'
+      hashSecret: env.MENTOR_RATE_LIMIT_HASH_SECRET || env.GEMINI_API_KEYS?.split(/[\n,;]+/)[0] || 'vesila-local-rate-limit'
     })
   })
 
@@ -23,8 +21,8 @@ function mentorApiPlugin(env) {
       server.middlewares.use('/api/mentor', (req, res, next) => {
         if (req.method !== 'POST' && req.method !== 'GET') return next()
         handleMentor(req, res).catch(() => {
-          if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ error: 'Mentor service is temporarily unavailable.' }))
+          if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+          res.end(JSON.stringify({ error: 'VESI AI Mentor is temporarily unavailable.', errorCode: 'SERVER_ERROR' }))
         })
       })
     }
@@ -32,6 +30,11 @@ function mentorApiPlugin(env) {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+  // The project provides .env.vercel for deployment setup. Vite does not load
+  // custom mode files unless that mode is selected, so merge it for local chat too.
+  const env = {
+    ...loadEnv('vercel', process.cwd(), ''),
+    ...loadEnv(mode, process.cwd(), '')
+  }
   return { plugins: [react(), mentorApiPlugin(env)] }
 })

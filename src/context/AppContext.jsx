@@ -13,7 +13,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value))
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => loadDemoState(initialState))
   const [toast, setToast] = useState('')
-  const [mentorService, setMentorService] = useState({ checking: true, configured: false, provider: 'unavailable', status: 'checking', model: '', fallbackConfigured: false, rateLimit: '' })
+  const [mentorService, setMentorService] = useState({ checking: true, configured: false, provider: 'unavailable', status: 'checking', connection: 'not_checked', model: '', fallbackConfigured: false, rateLimit: '' })
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem('vesila-language')
@@ -31,10 +31,10 @@ export function AppProvider({ children }) {
     checkMentorService()
       .then(result => {
         if (!active) return
-        const configured = Boolean(result.configured && result.provider === 'gemini')
-        setMentorService({ checking: false, configured, provider: result.provider || 'unavailable', status: configured ? 'configured' : 'missing', model: result.model || '', fallbackConfigured: false, rateLimit: result.rateLimit || 'instance' })
+        const configured = Boolean(result.configured && result.provider === 'vesi-ai-mentor')
+        setMentorService({ checking: false, configured, provider: result.provider || 'unavailable', status: configured ? 'configured' : 'missing', connection: result.connection || 'not_checked', model: result.model || '', fallbackConfigured: false, rateLimit: result.rateLimit || 'instance' })
       })
-      .catch(() => { if (active) setMentorService({ checking: false, configured: false, provider: 'unavailable', status: 'unreachable', model: '', fallbackConfigured: false, rateLimit: '' }) })
+      .catch(() => { if (active) setMentorService({ checking: false, configured: false, provider: 'unavailable', status: 'unreachable', connection: 'not_checked', model: '', fallbackConfigured: false, rateLimit: '' }) })
     return () => { active = false }
   }, [])
   useEffect(() => { try { localStorage.setItem('vesila-language', language) } catch { /* Language choice is optional. */ } }, [language])
@@ -120,7 +120,7 @@ export function AppProvider({ children }) {
     })
     const exchange = [
       { role: 'user', text: cleanPrompt },
-      { role: 'assistant', text: result.reply, mode: 'gemini', model: result.model || mentorService.model }
+      { role: 'assistant', text: result.reply, mode: 'vesi-live', model: result.model || mentorService.model }
     ]
     setState(s => ({ ...s, assistantMessages: [...s.assistantMessages, ...exchange].slice(-24) }))
     return result

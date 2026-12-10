@@ -17,6 +17,6 @@ export default async function mentor(request, response) {
     await handleMentor(request, response)
   } catch {
     if (!response.headersSent) response.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
-    response.end(JSON.stringify({ error: 'Mentor service is temporarily unavailable.' }))
+    response.end(JSON.stringify({ error: 'VESI AI Mentor is temporarily unavailable.', errorCode: 'SERVER_ERROR' }))
   }
 }

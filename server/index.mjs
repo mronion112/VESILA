@@ -3,7 +3,10 @@ import { loadEnv } from 'vite'
 import { createMentorHandler, parseApiKeys } from './mentorApi.mjs'
 import { createMentorRateLimiter } from './mentorRateLimit.mjs'
 
-const env = loadEnv('development', process.cwd(), '')
+const env = {
+  ...loadEnv('vercel', process.cwd(), ''),
+  ...loadEnv('development', process.cwd(), '')
+}
 const geminiKeys = parseApiKeys(env.GEMINI_API_KEYS)
 const handleMentor = createMentorHandler({
   geminiKeys,
@@ -23,8 +26,8 @@ createServer((req, res) => {
     return
   }
   handleMentor(req, res).catch(() => {
-    if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ error: 'Mentor service is temporarily unavailable.' }))
+    if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ error: 'VESI AI Mentor is temporarily unavailable.', errorCode: 'SERVER_ERROR' }))
   })
 }).listen(port, '0.0.0.0', () => {
   process.stdout.write(`VESILA Mentor API listening on port ${port}\n`)

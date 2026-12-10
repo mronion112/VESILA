@@ -200,7 +200,8 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
       setDraft(current => current.trim() === prompt.trim() ? '' : current)
       setFailedPrompt('')
     } catch (error) {
-      setMentorError(error.message || copy('VESI AI Mentor could not answer. Please try again.', 'VESI AI Mentor chưa thể trả lời. Hãy thử lại.'))
+      const detail = error.message || copy('VESI AI Mentor could not answer. Please try again.', 'VESI AI Mentor chưa thể trả lời. Hãy thử lại.')
+      setMentorError(error.code ? `${detail} · ${copy('Error code', 'Mã lỗi')}: ${error.code}` : detail)
     } finally { setPending(false); setPendingPrompt('') }
   }
   function send(event) { event.preventDefault(); const question = draft.trim(); if (!question || pending) return; askMentor(question) }

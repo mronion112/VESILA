@@ -39,7 +39,7 @@ export function loadDemoState(initialState) {
     // Remove those records so the live Gemini experience cannot present them as real AI.
     const assistantMessages = previousSchema < 5
       ? []
-      : (Array.isArray(parsed.assistantMessages) ? parsed.assistantMessages : []).filter(message => message?.mode === 'gemini' && !message?.mentorUnavailable)
+      : (Array.isArray(parsed.assistantMessages) ? parsed.assistantMessages : []).filter(message => ['vesi-live', 'gemini'].includes(message?.mode) && !message?.mentorUnavailable)
     if (previousSchema < 5) experiences.interviewHistory = []
     return {
       ...copy(initialState),
