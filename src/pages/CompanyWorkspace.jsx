@@ -182,6 +182,7 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
   const [draft, setDraft] = React.useState('')
   const [pending, setPending] = React.useState(false)
   const [pendingPrompt, setPendingPrompt] = React.useState('')
+  const [streamingReply, setStreamingReply] = React.useState('')
   const [mentorError, setMentorError] = React.useState('')
   const [failedPrompt, setFailedPrompt] = React.useState('')
   const selected = tasks.find(task => task.id === selectedId) || tasks[0]
@@ -193,16 +194,17 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
     if (!prompt.trim() || pending) return
     setPending(true)
     setPendingPrompt(prompt)
+    setStreamingReply('')
     setMentorError('')
     setFailedPrompt(prompt)
     try {
-      await sendAssistant(prompt, language, selected?.id, { trackId: state.student.mentorTrack || 'marketing', roleId: state.student.mentorRole })
+      await sendAssistant(prompt, language, selected?.id, { trackId: state.student.mentorTrack || 'marketing', roleId: state.student.mentorRole }, delta => setStreamingReply(current => current + delta))
       setDraft(current => current.trim() === prompt.trim() ? '' : current)
       setFailedPrompt('')
     } catch (error) {
       const detail = error.message || copy('VESI AI Mentor could not answer. Please try again.', 'VESI AI Mentor chưa thể trả lời. Hãy thử lại.')
       setMentorError(error.code ? `${detail} · ${copy('Error code', 'Mã lỗi')}: ${error.code}` : detail)
-    } finally { setPending(false); setPendingPrompt('') }
+    } finally { setPending(false); setPendingPrompt(''); setStreamingReply('') }
   }
   function send(event) { event.preventDefault(); const question = draft.trim(); if (!question || pending) return; askMentor(question) }
   const quickPrompts = vi ? ['Giúp chia nhỏ task', 'Review bản nháp'] : ['Break this task into steps', 'Review my draft']
@@ -225,7 +227,7 @@ function AssignmentsView({ tasks, activeTasks, doneTasks, copy, vi }) {
       <aside className="cw-inline-mentor">
         <div className="cw-inline-mentor-header"><span><Sparkles size={17}/></span><div><b>VESI AI Mentor</b><small>{copy('Here to help you','Đồng hành cùng bạn')}</small></div><i/></div>
         <div className="cw-inline-mentor-context"><small>{copy('GUIDANCE FOR SELECTED TASK','GỢI Ý CHO NHIỆM VỤ ĐANG CHỌN')}</small><b>{selected ? t(selected.title) : ''}</b></div>
-        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>VESI · AI Mentor</small>}</div>) : !pendingPrompt&&<div className="cw-inline-empty">{copy('Ask VESI AI Mentor about the selected task. Your question is kept if it cannot respond.', 'Hỏi VESI AI Mentor về nhiệm vụ đang chọn. Câu hỏi vẫn được giữ nếu chưa thể phản hồi.')}</div>}{pendingPrompt&&<div className="cw-inline-message from-user cw-inline-pending"><p>{pendingPrompt}</p></div>}{pending&&<div className="cw-inline-message cw-inline-thinking"><p>{copy('VESI is preparing a reply…','VESI đang chuẩn bị phản hồi…')}</p></div>}</div>
+        <div className="cw-inline-mentor-messages" aria-live="polite">{messages.length ? messages.map((message,index)=><div key={index} className={'cw-inline-message ' + (message.role==='user'?'from-user':'')}><p>{message.text}</p>{message.role==='assistant'&&<small>VESI · AI Mentor</small>}</div>) : !pendingPrompt&&<div className="cw-inline-empty">{copy('Ask VESI AI Mentor about the selected task. Your question is kept if it cannot respond.', 'Hỏi VESI AI Mentor về nhiệm vụ đang chọn. Câu hỏi vẫn được giữ nếu chưa thể phản hồi.')}</div>}{pendingPrompt&&<div className="cw-inline-message from-user cw-inline-pending"><p>{pendingPrompt}</p></div>}{pending&&(streamingReply?<div className="cw-inline-message cw-inline-streaming"><p>{streamingReply}<span className="assistant-stream-cursor" aria-hidden="true">▍</span></p><small>VESI · AI Mentor</small></div>:<div className="cw-inline-message cw-inline-thinking"><p>{copy('VESI is preparing a reply…','VESI đang chuẩn bị phản hồi…')}</p></div>)}</div>
         {mentorError&&<div className="cw-inline-error" role="alert"><span>{mentorError}</span><button type="button" onClick={()=>askMentor(failedPrompt)} disabled={pending||!failedPrompt}>{copy('Retry','Thử lại')}</button></div>}
         <div className="cw-mentor-quick-actions">{quickPrompts.map((prompt,index)=><button key={prompt} onClick={()=>askMentor(index===0?(vi?'Hãy chia nhỏ nhiệm vụ này thành các bước thực hiện có đầu ra và tiêu chí kiểm tra.':'Break this assignment into manageable steps with deliverables and check criteria.'):(vi?'Hãy review bản nháp của tôi theo tiêu chí trong brief và chỉ ra điểm cần cải thiện.':'Review my draft against the assignment brief and identify what to improve.'))}>{prompt}</button>)}</div>
         <form className="cw-inline-mentor-form" onSubmit={send}><input value={draft} onChange={event=>setDraft(event.target.value)} placeholder={copy('Ask VESI AI Mentor…','Hỏi VESI AI Mentor…')} aria-label={copy('Ask VESI AI Mentor','Hỏi VESI AI Mentor')} disabled={pending}/><button disabled={pending||!draft.trim()} aria-label={copy('Send message','Gửi tin nhắn')}><ArrowRight size={16}/></button></form>

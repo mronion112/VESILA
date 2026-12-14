@@ -96,7 +96,7 @@ export function AppProvider({ children }) {
   const startApplication = () => { setState(s => ({ ...s, assessment: { score: 0, passed: false, taken: false }, student: { ...s.student, onboardingComplete: false, entryScore: 0 } })); setToast('Application started · complete the entry assessment') }
   const completeOnboarding = () => { setState(s => ({ ...s, student: { ...s.student, onboardingComplete: true } })); setToast('Welcome to the GreenBite workspace') }
   const addMessage = (channel, text, author = 'Nguyễn Minh Anh') => setState(s => ({ ...s, messages: [...s.messages, { channel, author, initials: author.split(' ').slice(-2).map(x => x[0]).join(''), text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }] }))
-  const sendAssistant = async (prompt, language = 'en', taskId, mentor = {}) => {
+  const sendAssistant = async (prompt, language = 'en', taskId, mentor = {}, onDelta) => {
     const cleanPrompt = String(prompt || '').trim()
     if (!cleanPrompt) throw new Error(language === 'vi' ? 'Hãy nhập câu hỏi trước khi gửi.' : 'Write a question before sending it.')
     const nextTask = state.tasks.find(task => task.id === taskId) || state.tasks.find(task => task.status === 'In Progress') || state.tasks.find(task => !['Approved', 'Submitted'].includes(task.status))
@@ -117,7 +117,7 @@ export function AppProvider({ children }) {
       roleId: mentor.roleId,
       task: taskContext,
       history: recentHistory
-    })
+    }, { onDelta })
     const exchange = [
       { role: 'user', text: cleanPrompt },
       { role: 'assistant', text: result.reply, mode: 'vesi-live', model: result.model || mentorService.model }

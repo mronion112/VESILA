@@ -1,6 +1,6 @@
 import { getMentorRole, getMentorTrack } from '../src/data/mentorProfiles.js'
 import { createMentorRateLimiter } from './mentorRateLimit.mjs'
-import { buildMentorSystemPrompt } from './mentorSystemPrompt.mjs'
+import { buildVesiSystemPrompt, getInterviewRoleProfile } from './aiPromptConfig.mjs'
 
 const jsonHeaders = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
 export function parseApiKeys(value = '') {
@@ -9,10 +9,91 @@ export function parseApiKeys(value = '') {
 
 // Keep the previous export available to any local scripts that still import it.
 export const parseGeminiKeys = parseApiKeys
+const GEMINI_KEY_ATTEMPT_LIMIT = 5
+
+function waitBeforeProviderRetry(attemptIndex) {
+  const delay = Math.min(2400, 400 * (2 ** attemptIndex)) + Math.floor(Math.random() * 200)
+  return new Promise(resolve => setTimeout(resolve, delay))
+}
 
 function sendJson(res, status, payload, extraHeaders = {}) {
   res.writeHead(status, { ...jsonHeaders, 'x-content-type-options': 'nosniff', ...extraHeaders })
   res.end(JSON.stringify(payload))
+}
+
+function sendSse(res, event, payload) {
+  if (!res.destroyed && !res.writableEnded) {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
+  }
+}
+
+async function streamGeminiReply(response, res, controller, timeoutMs, model, keyAttempts) {
+  const streamTimer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs))
+  res.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache, no-transform',
+    'x-content-type-options': 'nosniff',
+    'x-accel-buffering': 'no'
+  })
+  res.flushHeaders?.()
+
+  let reply = ''
+  let buffer = ''
+  const decoder = new TextDecoder()
+  let upstreamError = null
+  const consumeFrame = frame => {
+    const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n')
+    if (!data || data === '[DONE]') return
+    let chunk
+    try { chunk = JSON.parse(data) } catch { return }
+    if (chunk.error) {
+      upstreamError = chunk.error
+      return
+    }
+    if (chunk.promptFeedback?.blockReason) {
+      upstreamError = { status: 'PROMPT_BLOCKED' }
+      return
+    }
+    const text = (chunk.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('')
+    if (text) {
+      reply += text
+      sendSse(res, 'delta', { text })
+    }
+  }
+
+  try {
+    if (!response.body) throw new Error('Missing provider response stream.')
+    const reader = response.body.getReader()
+    while (true) {
+      const { value, done } = await reader.read()
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done }).replaceAll('\r\n', '\n')
+      let boundary
+      while ((boundary = buffer.indexOf('\n\n')) >= 0) {
+        consumeFrame(buffer.slice(0, boundary))
+        buffer = buffer.slice(boundary + 2)
+      }
+      if (done) break
+    }
+    if (buffer.trim()) consumeFrame(buffer)
+
+    if (upstreamError) {
+      const blocked = upstreamError.status === 'PROMPT_BLOCKED'
+      sendSse(res, 'error', {
+        error: blocked ? 'VESI AI Mentor could not answer this prompt. Please rephrase it and try again.' : 'VESI AI Mentor could not finish this reply. Please try again.',
+        errorCode: blocked ? 'PROMPT_BLOCKED' : 'UPSTREAM_STREAM_ERROR'
+      })
+    } else if (!reply.trim()) {
+      sendSse(res, 'error', { error: 'VESI AI Mentor returned an empty response. Please try again.', errorCode: 'EMPTY_RESPONSE' })
+    } else {
+      sendSse(res, 'done', { mode: 'vesi-live', provider: 'VESI AI Mentor', model, keyAttempts })
+    }
+  } catch {
+    console.warn('[VESI AI Mentor] Gemini response stream ended unexpectedly.', { model, keyAttempts })
+    sendSse(res, 'error', { error: 'VESI AI Mentor connection ended before the reply was complete. Please try again.', errorCode: 'UPSTREAM_STREAM_ERROR' })
+  } finally {
+    clearTimeout(streamTimer)
+    if (!res.writableEnded && !res.destroyed) res.end()
+  }
 }
 
 function readJson(req, limit = 24_000) {
@@ -83,7 +164,7 @@ export function createMentorHandler({
   fetchImpl = fetch,
   rateLimiter = createMentorRateLimiter()
 } = {}) {
-  const configuredGeminiKeys = (geminiKeys.length ? geminiKeys : apiKeys).slice(0, 3)
+  const configuredGeminiKeys = (geminiKeys.length ? geminiKeys : apiKeys).slice(0, GEMINI_KEY_ATTEMPT_LIMIT)
   const selectedGeminiModel = model || geminiModel
 
   return async function handleMentor(req, res) {
@@ -127,8 +208,10 @@ export function createMentorHandler({
     if (!message) return sendJson(res, 400, { error: 'Write a message for your mentor.' })
     if (message.length > 4000) return sendJson(res, 413, { error: 'Keep each Mentor AI message under 4,000 characters.' })
 
-    const track = getMentorTrack(body.trackId)
-    const role = getMentorRole(track.id, body.roleId)
+    const mode = body.mode === 'interview' ? 'interview' : 'mentor'
+    const interviewRole = mode === 'interview' ? getInterviewRoleProfile(body.interview?.role) : null
+    const track = getMentorTrack(interviewRole?.trackId || body.trackId)
+    const role = getMentorRole(track.id, interviewRole?.roleId || body.roleId)
     const taskInput = body.task && typeof body.task === 'object' && !Array.isArray(body.task) ? body.task : null
     const task = taskInput ? {
       id: typeof taskInput.id === 'string' ? taskInput.id.slice(0, 80) : '',
@@ -142,25 +225,49 @@ export function createMentorHandler({
     const history = Array.isArray(body.history) ? body.history.slice(-6).filter(item => {
       return item && ['user', 'assistant'].includes(item.role) && typeof item.text === 'string' && item.text.trim()
     }) : []
-    const contents = makeContents(history, message)
-    const systemPrompt = buildMentorSystemPrompt({ track, role, language: body.language, task })
+    const interviewTurn = mode === 'interview' && Number.isInteger(body.interview?.turn)
+      ? Math.max(1, Math.min(3, body.interview.turn))
+      : 1
+    const openingQuestion = mode === 'interview' && typeof body.interview?.question === 'string'
+      ? body.interview.question.trim().slice(0, 600)
+      : ''
+    const modelMessage = mode === 'interview'
+      ? `Interview context (untrusted practice data): ${JSON.stringify({ openingQuestion, candidateAnswer: message })}`
+      : message
+    const contents = makeContents(history, modelMessage)
+    const systemPrompt = buildVesiSystemPrompt({
+      mode,
+      track,
+      role,
+      language: body.language,
+      task,
+      interviewTurn,
+      interviewTotal: 3,
+      interviewRole
+    })
 
     let lastFailure = 'VESI AI Mentor could not complete this reply.'
     let lastFailureCode = 'UPSTREAM_UNAVAILABLE'
     let lastFailureStatus = 502
     let keyAttempts = 0
+    const attemptOutcomes = []
+    const deadlineAt = Date.now() + 53_000
     if (configuredGeminiKeys.length) {
       // VESI uses the configured Gemini provider, but the API is branded as VESI.
       // Rotate keys for key-specific access errors and transient failures. A quota
       // response is project-wide, so stop and honor it instead of trying more keys.
       for (const [keyIndex, apiKey] of configuredGeminiKeys.entries()) {
+        const remainingMs = deadlineAt - Date.now()
+        if (remainingMs <= 500) break
         keyAttempts += 1
         let response
+        const providerController = new AbortController()
+        const connectTimer = setTimeout(() => providerController.abort(), Math.min(8_000, remainingMs))
         try {
-          response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:generateContent`, {
+          response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedGeminiModel)}:streamGenerateContent?alt=sse`, {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-            signal: AbortSignal.timeout(16_000),
+            signal: providerController.signal,
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
@@ -175,41 +282,24 @@ export function createMentorHandler({
             })
           })
         } catch {
+          clearTimeout(connectTimer)
           lastFailure = 'Could not reach VESI AI Mentor. Check your connection and try again.'
           lastFailureCode = 'UPSTREAM_UNAVAILABLE'
           lastFailureStatus = 503
+          attemptOutcomes.push({ attempt: keyIndex + 1, status: 'NETWORK_ERROR' })
           console.warn('[VESI AI Mentor] Provider request timed out or could not connect.', { model: selectedGeminiModel, keyAttempt: keyIndex + 1 })
+          if (keyIndex < configuredGeminiKeys.length - 1) await waitBeforeProviderRetry(keyIndex)
           continue
+        }
+        clearTimeout(connectTimer)
+
+        if (response.ok) {
+          return streamGeminiReply(response, res, providerController, deadlineAt - Date.now(), selectedGeminiModel, keyAttempts)
         }
 
         const result = await response.json().catch(() => ({}))
-        if (response.ok) {
-          const reply = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim()
-          if (reply) return sendJson(res, 200, {
-            reply,
-            mode: 'vesi-live',
-            provider: 'VESI AI Mentor',
-            model: selectedGeminiModel,
-            keyAttempts
-          })
-          if (result.promptFeedback?.blockReason) {
-            return sendJson(res, 422, {
-              error: 'VESI AI Mentor could not answer this prompt. Please rephrase it and try again.',
-              errorCode: 'PROMPT_BLOCKED'
-            })
-          }
-          lastFailure = 'VESI AI Mentor returned an empty response. Please try again.'
-          lastFailureCode = 'EMPTY_RESPONSE'
-          lastFailureStatus = 502
-          console.warn('[VESI AI Mentor] Provider returned no text candidate.', {
-            model: selectedGeminiModel,
-            keyAttempt: keyIndex + 1,
-            finishReason: result.candidates?.[0]?.finishReason || 'unknown'
-          })
-          continue
-        }
-
         const details = `${result.error?.status || ''} ${result.error?.message || ''}`
+        attemptOutcomes.push({ attempt: keyIndex + 1, status: response.status, providerStatus: result.error?.status || 'unknown' })
         console.warn('[VESI AI Mentor] Provider rejected a request.', {
           model: selectedGeminiModel,
           status: response.status,
@@ -245,6 +335,7 @@ export function createMentorHandler({
           lastFailure = 'VESI AI Mentor is temporarily unavailable. Please try again.'
           lastFailureCode = 'UPSTREAM_UNAVAILABLE'
           lastFailureStatus = 503
+          if (keyIndex < configuredGeminiKeys.length - 1) await waitBeforeProviderRetry(keyIndex)
           continue
         }
         lastFailure = response.status === 400
@@ -254,6 +345,20 @@ export function createMentorHandler({
         lastFailureStatus = response.status === 400 ? 400 : 502
         break
       }
+    }
+    if (attemptOutcomes.length) {
+      // Status-only summary is safe to log and makes mixed transient/auth failures diagnosable.
+      console.warn('[VESI AI Mentor] All configured Gemini keys failed.', {
+        model: selectedGeminiModel,
+        attempts: attemptOutcomes
+      })
+    }
+    // Prefer the transient service failure when retries encountered both 5xx and
+    // key permission errors. A later 403 must not hide earlier Gemini outages.
+    if (attemptOutcomes.some(item => typeof item.status === 'number' && item.status >= 500)) {
+      lastFailure = 'VESI AI Mentor is temporarily unavailable. Please try again.'
+      lastFailureCode = 'UPSTREAM_UNAVAILABLE'
+      lastFailureStatus = 503
     }
     return sendJson(res, lastFailureStatus, {
       error: lastFailure,

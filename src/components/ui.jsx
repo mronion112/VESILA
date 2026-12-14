@@ -1,18 +1,15 @@
 import React from 'react'
 import { ArrowUpRight, Check, Clock3, AlertTriangle, CircleDashed, Send, MessageSquare, Sparkles, ClipboardCheck, FileText } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
+import { brandAsset } from '../theme/designConfig.js'
 
 export function Logo({ compact = false, onDarkSurface = false }) {
-  const { theme } = useApp()
-  const darkVariant = onDarkSurface || theme === 'dark'
-  const base = compact ? 'logo-horizontal-compact' : 'logo-horizontal'
-  const logoFile = `${base}${darkVariant ? '-dark' : ''}.webp`
-  const responsiveCompactFile = `logo-horizontal-compact${darkVariant ? '-dark' : ''}.webp`
-  return <div className={`brand brand-image-lockup${compact ? ' compact' : ''}`}>
-    <picture className="brand-picture">
-      {!compact && <source media="(max-width: 760px)" srcSet={`/brand/${responsiveCompactFile}`} width="572" height="154" />}
-      <img className="brand-image" src={`/brand/${logoFile}`} alt="VESILA — Virtual Enterprise Simulation Lab" width={compact ? 572 : 735} height={compact ? 154 : 194} />
-    </picture>
+  return <div className={`brand brand-image-lockup${compact ? ' compact' : ''}${onDarkSurface ? ' on-dark-surface' : ''}`} role="img" aria-label="VESILA — Virtual Enterprise Simulation Lab">
+    <img className="brand-image" src={brandAsset('symbol')} alt="" aria-hidden="true" width="160" height="160" />
+    <span className="brand-lockup">
+      <span className="brand-wordmark">VESILA</span>
+      <span className="brand-sub">VIRTUAL ENTERPRISE SIMULATION LAB</span>
+    </span>
   </div>
 }
 export function Avatar({ initials = 'MA', color = 'blue', size = '' }) { return <span className={`avatar ${color} ${size}`}>{initials}</span> }
