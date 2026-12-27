@@ -1,0 +1,730 @@
+/* VESILA design polish layer.
+   Shared interaction, accessibility and state styles loaded after the base
+   stylesheet and design config so every screen stays consistent. */
+
+:root {
+  --polish-radius: 10px;
+  --polish-radius-sm: 7px;
+  --polish-ring: #4f6ee0;
+  --polish-ring-offset: 2px;
+  --polish-shadow-soft: 0 2px 10px rgba(25, 39, 72, .05);
+  --polish-shadow-lift: 0 10px 28px rgba(25, 39, 72, .10);
+  --polish-duration: .18s;
+}
+
+html.vesila-dark-mode {
+  --polish-ring: #9ab4ff;
+  --polish-shadow-soft: 0 2px 10px rgba(0, 0, 0, .28);
+  --polish-shadow-lift: 0 12px 30px rgba(0, 0, 0, .42);
+}
+
+html { scrollbar-color: #c3ccdd transparent; }
+html.vesila-dark-mode { scrollbar-color: #33496b transparent; }
+
+/* Skip link: only visible when keyboard-focused. */
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--vesila-blue, #3f63d8);
+  color: #fff;
+  font-size: var(--vesila-font-size-13, 13px);
+  font-weight: 650;
+  text-decoration: none;
+  transition: top .15s ease;
+}
+.skip-link:focus { top: 12px; outline: 2px solid #fff; outline-offset: 2px; }
+
+#main-content:focus { outline: none; }
+
+body.modal-open { overflow: hidden; }
+
+/* One clear keyboard focus ring everywhere, including dark mode. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--polish-ring);
+  outline-offset: var(--polish-ring-offset);
+}
+:where(a, button, input, select, textarea, summary):focus:not(:focus-visible) { outline: none; }
+
+.button {
+  cursor: pointer;
+  transition: background-color var(--polish-duration) ease, border-color var(--polish-duration) ease,
+    color var(--polish-duration) ease, box-shadow var(--polish-duration) ease, transform var(--polish-duration) ease;
+}
+.button:hover:not(:disabled) { transform: translateY(-1px); }
+.button:active:not(:disabled) { transform: translateY(0); }
+button:disabled, .button[aria-disabled="true"] { cursor: not-allowed; }
+.button:disabled { opacity: .55; box-shadow: none; transform: none; }
+
+.icon-button, .plain-link, .text-link, .nav-link, .task-row, .task-card, .android-bottom-tab, .channel-list > button {
+  transition: background-color var(--polish-duration) ease, color var(--polish-duration) ease,
+    border-color var(--polish-duration) ease, box-shadow var(--polish-duration) ease, transform var(--polish-duration) ease;
+}
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+.nav-link:hover { color: var(--vesila-blue, #3f63d8); }
+.nav-link.active::before { transition: transform var(--polish-duration) ease; }
+
+/* Panels & cards */
+.panel { transition: box-shadow var(--polish-duration) ease, border-color var(--polish-duration) ease; }
+.task-card:hover, .review-card:hover, .feature-card:hover, .reference-career-card:hover,
+.cw-drive-card:hover, .cw-assignment-card:hover, .premium-feature-card:hover {
+  box-shadow: var(--polish-shadow-lift);
+}
+
+/* Modal motion + scroll */
+.modal-backdrop { animation: polish-fade .16s ease-out; overflow-y: auto; }
+.modal-card { animation: polish-rise .2s cubic-bezier(.2, .8, .3, 1); max-height: calc(100vh - 36px); overflow-y: auto; }
+@keyframes polish-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes polish-rise { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* Toast keeps readable width on small screens */
+.toast {
+  max-width: min(520px, calc(100vw - 32px));
+  line-height: 1.45;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+html.vesila-dark-mode .toast { background: #eef3ff; color: #10213f; border-color: transparent; }
+
+/* Loading states */
+.boot-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--vesila-background, #f5f7fc);
+  color: var(--vesila-blue, #3f63d8);
+  font-family: var(--vesila-font-display, inherit);
+  font-weight: 800;
+  letter-spacing: .32em;
+  font-size: 14px;
+  animation: polish-pulse 1.4s ease-in-out infinite;
+}
+@keyframes polish-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.page-loading {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 220px;
+  color: var(--vesila-muted, #7b889c);
+  font-size: var(--vesila-font-size-13, 13px);
+}
+.page-loading::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(79, 110, 224, .22);
+  border-top-color: var(--vesila-blue, #3f63d8);
+  animation: polish-spin .8s linear infinite;
+}
+@keyframes polish-spin { to { transform: rotate(360deg); } }
+
+/* Error boundary fallback */
+.error-boundary {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+  max-width: 560px;
+  margin: 24px auto;
+}
+.error-boundary-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fff3e0;
+  color: #b37316;
+}
+.error-boundary h2 { margin: 6px 0 0; font: 700 var(--vesila-font-size-19-8, 20px) var(--vesila-font-display, inherit); color: var(--vesila-ink, #22314e); }
+.error-boundary p { margin: 0; color: var(--vesila-muted, #7b889c); font-size: var(--vesila-font-size-13, 13px); line-height: 1.6; }
+.error-boundary-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+
+/* Weekly chart (replaces recharts) */
+.weekly-chart-svg { display: block; width: 100%; height: 100%; }
+.weekly-chart-grid { stroke: #e9edf5; stroke-width: 1; stroke-dasharray: 3 4; }
+.weekly-chart-tick, .weekly-chart-label { fill: #8b95a5; font-size: 11px; font-family: var(--vesila-font-body, inherit); }
+.weekly-chart-fill { fill: #7185e6; transition: fill var(--polish-duration) ease; }
+.weekly-chart-bar:hover .weekly-chart-fill { fill: #566dd9; }
+.weekly-chart-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--vesila-muted, #7b889c); font-size: var(--vesila-font-size-12, 12px); }
+html.vesila-dark-mode .weekly-chart-grid { stroke: #253a57; }
+html.vesila-dark-mode .weekly-chart-tick,
+html.vesila-dark-mode .weekly-chart-label { fill: #9fb0c8; }
+html.vesila-dark-mode .weekly-chart-fill { fill: #7d93f0; }
+
+/* Long user content should wrap instead of pushing layout sideways */
+.evidence-main p, .submission-readonly, .cw-mail-body p, .assistant-message-content p,
+.mentor-incoming-request p, .reference-faq p, .interview-chat-message p, .scenario-brief p {
+  overflow-wrap: anywhere;
+}
+
+img, svg, video, canvas { max-width: 100%; }
+
+/* Respect reduced-motion preferences across the whole app. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .modal-card, .modal-backdrop { animation: none; }
+  .button:hover:not(:disabled) { transform: none; }
+  .task-card:hover, .review-card:hover, .feature-card:hover, .program-card:hover,
+  .premium-plan-card:hover, .reference-career-card:hover, .cw-drive-card:hover,
+  .cw-assignment-card:hover, .premium-feature-card:hover, .challenge-card:hover,
+  .journey-card:hover { transform: none; }
+  .toast { animation: none; }
+}
+
+/* ==========================================================================
+   VESILA visual refinement layer (v3)
+   Loaded after styles.css + designConfig.css, so every screen picks it up.
+   All colours come from the --vesila-* tokens, so light and dark stay in sync.
+   ========================================================================== */
+
+:root {
+  --polish-card-radius: 14px;
+  --polish-control-radius: 9px;
+  --polish-pill: 999px;
+  --polish-surface: var(--vesila-surface, #fff);
+  --polish-line: var(--vesila-line, #e2e9f4);
+  --polish-ink: var(--vesila-ink, #172847);
+  --polish-muted: var(--vesila-muted, #71809c);
+  --polish-accent: var(--vesila-blue, #285ee4);
+  --polish-shadow-card: 0 1px 2px rgba(16, 26, 56, .04), 0 10px 26px -14px rgba(16, 26, 56, .16);
+  --polish-shadow-hover: 0 2px 4px rgba(16, 26, 56, .05), 0 20px 44px -20px rgba(16, 26, 56, .26);
+  --polish-shadow-pop: 0 18px 50px -16px rgba(16, 26, 56, .34);
+}
+
+html.vesila-dark-mode {
+  --polish-surface: var(--vesila-surface, #111f35);
+  --polish-shadow-card: 0 1px 2px rgba(0, 0, 0, .34), 0 12px 28px -16px rgba(0, 0, 0, .62);
+  --polish-shadow-hover: 0 2px 6px rgba(0, 0, 0, .38), 0 22px 48px -20px rgba(0, 0, 0, .74);
+  --polish-shadow-pop: 0 22px 56px -14px rgba(0, 0, 0, .8);
+}
+
+/* ---- Ready-state feedback on every control ------------------------------- */
+.button {
+  border-radius: var(--polish-control-radius);
+  font-weight: 650;
+  letter-spacing: .002em;
+}
+.button.primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--polish-accent) 88%, white 12%), var(--polish-accent));
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--polish-accent) 82%, transparent);
+}
+.button.primary:hover:not(:disabled) {
+  background-image: none;
+  background-color: var(--vesila-blue-hover, var(--polish-accent));
+  box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--polish-accent) 88%, transparent);
+}
+.button.primary:active:not(:disabled) { box-shadow: 0 4px 12px -8px color-mix(in srgb, var(--polish-accent) 80%, transparent); }
+.button.outline {
+  border-color: var(--polish-line);
+  background: var(--polish-surface);
+}
+.button.outline:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--polish-accent) 42%, var(--polish-line));
+  background: color-mix(in srgb, var(--vesila-blue-soft, #eaf0ff) 55%, var(--polish-surface));
+}
+.button.quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--polish-accent) 8%, transparent); }
+
+/* Icon buttons get a soft square hover so they read as controls. */
+.icon-button {
+  border-radius: var(--polish-control-radius);
+  transition: background-color var(--polish-duration) ease, color var(--polish-duration) ease, transform var(--polish-duration) ease;
+}
+.icon-button:hover { background: color-mix(in srgb, var(--polish-accent) 10%, transparent); }
+.icon-button:active { transform: scale(.96); }
+
+/* ---- Cards & surfaces ---------------------------------------------------- */
+.panel, .metric-card {
+  background: var(--polish-surface);
+  border-color: var(--polish-line);
+  border-radius: var(--polish-card-radius);
+  box-shadow: var(--polish-shadow-card);
+  transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease;
+}
+
+.metric-card { overflow: hidden; }
+.metric-card:hover { box-shadow: var(--polish-shadow-hover); }
+.metric-card .metric-icon { border-radius: 12px; }
+.metric-value { letter-spacing: -.02em; }
+
+/* Interactive cards lift slightly on hover. */
+.task-card, .review-card, .feature-card, .program-card, .premium-plan-card,
+.reference-project-card, .reference-personal-card, .reference-roadmap,
+.reference-career-card, .organization-program-card, .cw-drive-card,
+.cw-assignment-card, .premium-feature-card, .challenge-card, .cohort-bar {
+  transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease, background-color .22s ease;
+}
+.task-card:hover, .review-card:hover, .feature-card:hover, .program-card:hover,
+.premium-plan-card:hover, .reference-career-card:hover, .cw-drive-card:hover,
+.cw-assignment-card:hover, .premium-feature-card:hover, .challenge-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--polish-shadow-hover);
+  border-color: color-mix(in srgb, var(--polish-accent) 24%, var(--polish-line));
+}
+
+/* ---- Badges become calm pills -------------------------------------------- */
+.badge {
+  border-radius: var(--polish-pill);
+  padding: 4px 9px;
+  letter-spacing: .01em;
+  background: color-mix(in srgb, var(--polish-accent) 9%, var(--polish-surface));
+  color: color-mix(in srgb, var(--polish-accent) 72%, var(--polish-ink));
+}
+
+/* ---- Form controls ------------------------------------------------------- */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  border-radius: var(--polish-control-radius);
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--polish-accent) 55%, var(--polish-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--polish-accent) 16%, transparent);
+}
+:where(input, select, textarea)::placeholder { color: color-mix(in srgb, var(--polish-muted) 78%, transparent); }
+
+.search-box { border-radius: 11px; }
+.search-box:focus-within {
+  border-color: color-mix(in srgb, var(--polish-accent) 45%, var(--polish-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--polish-accent) 13%, transparent);
+}
+
+/* ---- Progress bars ------------------------------------------------------- */
+.progress-track {
+  background: color-mix(in srgb, var(--polish-accent) 10%, transparent);
+  border-radius: var(--polish-pill);
+  overflow: hidden;
+}
+.progress-track > span { border-radius: inherit; transition: width .4s cubic-bezier(.2, .8, .3, 1); }
+
+/* ---- Sidebar & top bar --------------------------------------------------- */
+.sidebar { border-right: 1px solid var(--polish-line); }
+.sidebar .nav-link { border-radius: 10px; font-weight: 600; }
+.sidebar .nav-link:hover { background: color-mix(in srgb, var(--polish-accent) 8%, transparent); }
+.sidebar .nav-link.active {
+  color: var(--polish-accent);
+  background: color-mix(in srgb, var(--polish-accent) 11%, var(--polish-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--polish-accent) 22%, transparent);
+  font-weight: 700;
+}
+.sidebar .nav-label { letter-spacing: .1em; font-weight: 700; }
+.profile-switch { border-radius: 12px; transition: background-color .16s ease, border-color .16s ease; }
+.profile-switch:hover { border-color: color-mix(in srgb, var(--polish-accent) 32%, var(--polish-line)); }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  border-bottom: 1px solid var(--polish-line);
+  background: color-mix(in srgb, var(--vesila-surface, #fff) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+}
+
+/* ---- Tables / list rows -------------------------------------------------- */
+.roster-row, .intern-row, .org-cohort-row, .cw-member-row, .premium-comparison-table tbody tr {
+  transition: background-color .15s ease;
+}
+.roster-row:hover, .intern-row:hover, .org-cohort-row:hover, .cw-member-row:hover { background: color-mix(in srgb, var(--polish-accent) 5%, transparent); }
+.premium-comparison-table tbody tr:hover { background: color-mix(in srgb, var(--polish-accent) 4%, transparent); }
+
+/* ---- Headings & rhythm --------------------------------------------------- */
+.page-title h1 { letter-spacing: -.022em; line-height: 1.14; }
+.page-title p { line-height: 1.65; }
+.section-heading h2 { letter-spacing: -.012em; }
+.eyebrow { letter-spacing: .095em; font-weight: 700; }
+
+/* ---- Modal & toast ------------------------------------------------------- */
+.modal-backdrop { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.modal-card {
+  border-radius: 18px;
+  border: 1px solid var(--polish-line);
+  box-shadow: var(--polish-shadow-pop);
+  background: var(--polish-surface);
+}
+.modal-close { border-radius: 10px; transition: background-color .15s ease, color .15s ease; }
+.modal-close:hover { background: color-mix(in srgb, var(--polish-accent) 10%, transparent); }
+.toast {
+  border-radius: 12px;
+  padding: 11px 18px;
+  box-shadow: var(--polish-shadow-pop);
+  animation: polish-toast .22s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes polish-toast { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- Landing page -------------------------------------------------------- */
+.landing-refresh .hero-copy-refresh h1 em {
+  background: linear-gradient(105deg, var(--vesila-blue, #285ee4), var(--vesila-cyan, #10b9c9));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-refresh .feature-card { border-radius: 16px; }
+.landing-refresh .journey-card { border-radius: 16px; transition: box-shadow .22s ease, transform .22s ease; }
+.landing-refresh .journey-card:hover { transform: translateY(-2px); box-shadow: var(--polish-shadow-hover); }
+.landing-refresh .landing-nav-actions .button.primary { min-height: 38px; }
+
+/* ---- Responsive repairs (real overflow defects found in browser QA) ------ */
+@media (max-width: 1000px) {
+  /* Tablet: move section links to their own centred row instead of overflowing. */
+  .landing-nav-refresh { flex-wrap: wrap; height: auto; row-gap: 10px; padding-block: 12px; }
+  .landing-nav-refresh nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    gap: 24px;
+  }
+}
+@media (max-width: 700px) {
+  .landing-nav-refresh { padding-inline: 16px; }
+  .landing-nav-refresh nav { display: none; }
+  /* Keep only the mark + wordmark so the header always fits a 360px phone. */
+  .landing-nav-refresh .brand-sub { display: none; }
+  .landing-nav-refresh .brand-image-lockup { gap: 8px; }
+}
+
+@media (max-width: 560px) {
+  .assistant-context-controls { flex-wrap: wrap; gap: 8px; }
+  .assistant-context-controls select { min-width: 0; flex: 1 1 100%; max-width: none; }
+  .assistant-task-link { flex: 0 0 auto; }
+}
+
+/* ---- Dark mode contrast -------------------------------------------------- */
+html.vesila-dark-mode .topbar {
+  background: color-mix(in srgb, var(--vesila-surface) 86%, transparent);
+}
+html.vesila-dark-mode .badge {
+  background: color-mix(in srgb, var(--vesila-blue) 22%, var(--vesila-surface));
+  color: color-mix(in srgb, var(--vesila-blue) 55%, #ffffff);
+}
+html.vesila-dark-mode .button.outline { color: var(--vesila-ink); }
+html.vesila-dark-mode .toast { box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .8); }
+
+/* Print stays untouched by the hover/animation polish. */
+@media print {
+  .topbar { position: static; }
+  .panel, .metric-card { box-shadow: none; }
+}
+
+/* ==========================================================================
+   Contrast & legibility corrections (WCAG AA) — light mode only, so the
+   dark palette defined in designConfig.css is never overridden.
+   ========================================================================== */
+html:not(.vesila-dark-mode) {
+  /* Slightly deeper muted tone: 4.9:1 on white instead of 4.0:1. */
+  --vesila-muted: #5f6e88;
+}
+
+/* Bug: the light sidebar is white, but the brand wordmark was near-white too.
+   Result: "VESILA" was practically invisible. */
+html:not(.vesila-dark-mode) .sidebar .brand-wordmark { color: var(--vesila-ink); }
+html:not(.vesila-dark-mode) .sidebar .brand-sub { color: var(--vesila-muted); }
+
+html:not(.vesila-dark-mode) .nav-label { color: #5d6c85; }
+html:not(.vesila-dark-mode) .page-title .eyebrow {
+  color: color-mix(in srgb, var(--vesila-blue) 72%, var(--vesila-ink));
+}
+html:not(.vesila-dark-mode) .page-title p { color: #5d6b83; }
+html:not(.vesila-dark-mode) .task-id { color: #64718a; }
+html:not(.vesila-dark-mode) .pdf-deadline { color: #94501f; }
+html:not(.vesila-dark-mode) .avatar.amber { color: #8a5f12; }
+html:not(.vesila-dark-mode) .pdf-dashboard-foot { color: #64718a; }
+
+/* Status + priority labels were just under the AA threshold. */
+html:not(.vesila-dark-mode) .badge.approved,
+html:not(.vesila-dark-mode) .badge.success { color: #1b6849; }
+html:not(.vesila-dark-mode) .badge.in-progress { color: #3d50b0; }
+html:not(.vesila-dark-mode) .badge.submitted,
+html:not(.vesila-dark-mode) .badge.under-review { color: #2c6699; }
+html:not(.vesila-dark-mode) .badge.revision-required,
+html:not(.vesila-dark-mode) .badge.warning,
+html:not(.vesila-dark-mode) .badge.medium { color: #845f10; }
+html:not(.vesila-dark-mode) .badge.overdue,
+html:not(.vesila-dark-mode) .badge.danger,
+html:not(.vesila-dark-mode) .badge.high { color: #a83c2d; }
+html:not(.vesila-dark-mode) .badge.not-started,
+html:not(.vesila-dark-mode) .badge.low,
+html:not(.vesila-dark-mode) .badge.priority { color: #5a6577; }
+html:not(.vesila-dark-mode) .badge.ai-demo { color: #5c46a3; }
+html:not(.vesila-dark-mode) .priority.high { color: #a8412f; }
+html:not(.vesila-dark-mode) .priority.medium { color: #7f5c12; }
+html:not(.vesila-dark-mode) .priority.low { color: #5a6577; }
+
+/* Language switch active label sits on a light pill. */
+html:not(.vesila-dark-mode) .language-switch button:not(.active) { color: #5d6c85; }
+
+/* ==========================================================================
+   VESILA visual refinement layer (v4)
+   Dark-mode repairs from the CDP audit + landing/app aesthetic polish.
+   ========================================================================== */
+
+/* ---- Dark mode repairs (measured: these stayed near-white on dark) ------- */
+html.vesila-dark-mode .filter-tabs button.selected,
+html.vesila-dark-mode .notification-tabs button.selected,
+html.vesila-dark-mode .mentor-tabs button.selected,
+html.vesila-dark-mode .channel-list button.current {
+  background: color-mix(in srgb, var(--vesila-blue) 24%, transparent);
+  color: var(--vesila-blue-strong);
+}
+html.vesila-dark-mode .period-select {
+  background: var(--vesila-surface-soft);
+  border-color: var(--vesila-line);
+  color: var(--vesila-muted);
+}
+html.vesila-dark-mode .cw-live {
+  background: color-mix(in srgb, var(--vesila-green) 16%, transparent);
+  border-color: color-mix(in srgb, var(--vesila-green) 38%, transparent);
+  color: #7ee2b8;
+}
+html.vesila-dark-mode .mini-brand > span {
+  background: color-mix(in srgb, var(--vesila-green) 22%, transparent);
+  color: #9be3b4;
+}
+html.vesila-dark-mode .landing-proof,
+html.vesila-dark-mode .journey-card,
+html.vesila-dark-mode .feature-card,
+html.vesila-dark-mode .evaluation-list,
+html.vesila-dark-mode .evaluation-section {
+  background: var(--vesila-surface);
+  border-color: var(--vesila-line);
+}
+
+/* ---- Global typographic polish ------------------------------------------- */
+html { scroll-behavior: smooth; }
+::selection {
+  background: color-mix(in srgb, var(--vesila-blue) 26%, transparent);
+  color: var(--vesila-ink);
+}
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.metric-value, .summary-stat b, .intern-score, .evidence-score,
+.pdf-progress-ring b, .pdf-level-card b, .pdf-widget b, .cohort-bar b,
+.result-score, .premium-price, .stat-value {
+  font-variant-numeric: tabular-nums;
+}
+.page-title h1 { font-weight: 800; }
+.section-heading h2 { font-weight: 700; }
+
+/* ---- Landing: hero depth + eyebrow pill ---------------------------------- */
+.hero-refresh { position: relative; isolation: isolate; }
+.hero-refresh::before {
+  content: '';
+  position: absolute;
+  right: 2%;
+  top: 4%;
+  width: min(460px, 46vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--vesila-cyan) 26%, transparent) 0%, transparent 68%);
+  filter: blur(4px);
+  z-index: 0;
+  pointer-events: none;
+}
+.hero-refresh::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--vesila-blue) 16%, transparent) 1px, transparent 0);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(ellipse at 30% 40%, #000 0%, transparent 62%);
+  -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 0%, transparent 62%);
+  opacity: .55;
+  z-index: 0;
+  pointer-events: none;
+}
+.hero-refresh > * { position: relative; z-index: 1; }
+
+.hero-refresh .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vesila-blue) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vesila-blue) 16%, transparent);
+  color: color-mix(in srgb, var(--vesila-blue) 76%, var(--vesila-ink));
+  font-weight: 700;
+}
+html.vesila-dark-mode .hero-refresh .eyebrow {
+  background: color-mix(in srgb, var(--vesila-blue) 16%, transparent);
+  border-color: color-mix(in srgb, var(--vesila-blue) 30%, transparent);
+  color: var(--vesila-blue-strong);
+}
+
+/* Nav links get a soft underline that draws in on hover. */
+.landing-nav-refresh nav a { position: relative; }
+.landing-nav-refresh nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--vesila-brand-gradient, var(--vesila-blue));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .22s cubic-bezier(.2, .8, .3, 1);
+}
+.landing-nav-refresh nav a:hover::after,
+.landing-nav-refresh nav a:focus-visible::after { transform: scaleX(1); }
+
+/* Proof strip: gentle hover on each benefit. */
+.landing-proof > div { transition: transform .2s ease; }
+.landing-proof > div:hover { transform: translateY(-1px); }
+
+/* Cards: icon chip micro-motion and arrow nudge. */
+.feature-icon, .journey-icon, .proof-icon { transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
+.feature-card:hover .feature-icon,
+.journey-card:hover .journey-icon { transform: scale(1.07) rotate(-3deg); }
+.feature-card > b svg, .journey-card > b svg, .text-link svg { transition: transform .2s ease; }
+.feature-card:hover > b svg,
+.text-link:hover svg { transform: translateX(3px); }
+
+/* Journey cards: quiet inner highlight. */
+.journey-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--vesila-blue) 6%, transparent), transparent 46%);
+  opacity: 0;
+  transition: opacity .24s ease;
+  pointer-events: none;
+}
+.journey-card:hover::after { opacity: 1; }
+html.vesila-dark-mode .journey-card::after {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--vesila-blue) 14%, transparent), transparent 46%);
+}
+
+/* Evaluation list rows: subtle hover affordance. */
+.evaluation-item { transition: background-color .16s ease; }
+.evaluation-item:hover { background: color-mix(in srgb, var(--vesila-blue) 5%, transparent); }
+
+/* Closing CTA band: richer depth + button lift. */
+.landing-cta-refresh {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.landing-cta-refresh::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .16) 1px, transparent 0);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 0%, transparent 70%);
+  z-index: -1;
+}
+.landing-cta-refresh .button.white:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .55);
+}
+
+/* ---- App shell niceties -------------------------------------------------- */
+.sidebar-scroll { scrollbar-width: thin; }
+.app-footer { color: var(--polish-muted); }
+
+/* Mobile bottom nav gets a soft active pill. */
+.android-bottom-tab.active { background: color-mix(in srgb, var(--vesila-blue) 12%, transparent); }
+
+/* Primary button pressed feedback on touch. */
+.button.primary { will-change: transform; }
+
+/* ---- Reduced motion: cancel the v4 motion too ---------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero-refresh::before, .hero-refresh::after { display: none; }
+  .landing-nav-refresh nav a::after { transition: none; }
+  .feature-card:hover .feature-icon,
+  .journey-card:hover .journey-icon,
+  .feature-card:hover > b svg,
+  .text-link:hover svg,
+  .landing-proof > div:hover,
+  .landing-cta-refresh .button.white:hover { transform: none; }
+}
+
+/* ==========================================================================
+   VESILA visual refinement layer (v5)
+   Radius unification, sidebar depth, empty-state and link polish.
+   ========================================================================== */
+
+/* ---- Dark mode: dim the last few pastel icon chips ----------------------- */
+html.vesila-dark-mode .assistant-mini,
+html.vesila-dark-mode .week-mini-dot.active,
+html.vesila-dark-mode .onboard-step.active > span,
+html.vesila-dark-mode .team-role-choice.selected > span {
+  background: color-mix(in srgb, var(--vesila-blue) 22%, transparent);
+  color: var(--vesila-blue-strong);
+}
+html.vesila-dark-mode .onboard-step.active > span {
+  border-color: color-mix(in srgb, var(--vesila-blue) 40%, transparent);
+}
+html.vesila-dark-mode .empty-icon {
+  background: var(--vesila-surface-soft);
+  color: var(--vesila-muted);
+}
+
+/* ---- One card radius everywhere ----------------------------------------- */
+.task-card, .review-card, .feature-card, .program-card, .premium-plan-card,
+.premium-feature-card, .challenge-card, .reference-project-card,
+.reference-personal-card, .reference-roadmap, .reference-deliverables,
+.organization-program-card, .cw-panel, .cw-company-banner, .evidence-card,
+.certificate-preview, .pdf-widget, .pdf-today-card, .pdf-level-card,
+.pdf-space-card, .pdf-welcome-hero, .pdf-journey-card, .pdf-roadmap-card,
+.journey-card, .evaluation-list, .access-gate, .error-boundary {
+  border-radius: var(--polish-card-radius);
+}
+
+/* ---- Sidebar: more depth and a calmer promo card ------------------------ */
+.sidebar-top { border-bottom-color: var(--polish-line); }
+.sidebar-promo {
+  border-color: color-mix(in srgb, var(--vesila-blue) 16%, var(--polish-line));
+}
+html.vesila-dark-mode .sidebar-promo {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--vesila-blue) 14%, var(--vesila-surface)), var(--vesila-surface));
+  border-color: color-mix(in srgb, var(--vesila-blue) 26%, var(--polish-line));
+}
+.sidebar-promo a:hover { text-decoration: underline; }
+
+/* ---- Links & inline actions --------------------------------------------- */
+.panel-bottom-link, .plain-link, .text-link, .icon-link {
+  border-radius: 9px;
+  transition: color .16s ease, background-color .16s ease, transform .16s ease;
+}
+.panel-bottom-link:hover { color: var(--vesila-blue-hover, var(--polish-accent)); }
+.plain-link:hover, .text-link:hover { color: var(--vesila-blue-hover, var(--polish-accent)); }
+.icon-link:hover { background: color-mix(in srgb, var(--vesila-blue) 10%, transparent); }
+
+/* ---- Empty state: friendlier composition -------------------------------- */
+.empty-state { gap: 8px; padding: 22px 16px; }
+.empty-state .empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--vesila-blue) 9%, transparent);
+  color: var(--vesila-blue);
+}
+.empty-state b { color: var(--vesila-ink); font-weight: 700; }
+.empty-state span { color: var(--vesila-muted); text-align: center; max-width: 42ch; line-height: 1.55; }
+
+/* Sidebar promo label was ellipsis-clipped by 2px at 1440px. */
+.student-sidebar-promo { padding-block: 7px; }
+.student-sidebar-promo span { white-space: normal; text-overflow: clip; line-height: 1.35; }

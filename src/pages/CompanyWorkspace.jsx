@@ -11,6 +11,7 @@ import { useApp } from '../context/AppContext.jsx'
 import { departments, evaluationRubric, knowledgeDocs } from '../data/seed.js'
 import { getInboxStaffReply } from '../services/aiMockService.js'
 import { Avatar, Badge, Progress, SectionHeading } from '../components/ui.jsx'
+import { Modal } from '../components/Modal.jsx'
 
 const tabs = [
   { id: 'overview', en: 'Company Overview', vi: 'Tổng quan doanh nghiệp', icon: Building2 },
@@ -89,7 +90,7 @@ export default function CompanyWorkspacePage() {
   const doneTasks = tasks.filter(task => task.status === 'Approved')
   const inboxMessages = state.experiences?.inboxMessages || []
   const readInboxIds = state.experiences?.readInboxIds || []
-  const allMail = [...inboxSeed, ...inboxMessages].map(mail => ({ ...mail, unread: mail.id?.startsWith('mail-') ? mail.unread && !readInboxIds.includes(mail.id) : Boolean(mail.unread && !readInboxIds.includes(mail.id)) }))
+  const allMail = [...inboxSeed, ...inboxMessages].map(mail => ({ ...mail, unread: Boolean(mail.unread && !readInboxIds.includes(mail.id)) }))
   const selectedMailData = allMail.find(item => item.id === selectedMail) || allMail[0]
   const activeEvent = eventScenarios.find(item => item.id === selectedEvent)
   const savedResponses = state.experiences?.businessEventResponses || {}
@@ -105,7 +106,7 @@ export default function CompanyWorkspacePage() {
   }
   function openMail(mail) {
     setSelectedMail(mail.id)
-    if (mail.id?.startsWith('mail-') && mail.unread) updateExperiences({ readInboxIds: [...new Set([...readInboxIds, mail.id])] })
+    if (mail.unread) updateExperiences({ readInboxIds: [...new Set([...readInboxIds, mail.id])] })
   }
   function sendEmail(event) {
     event.preventDefault()
@@ -150,8 +151,8 @@ export default function CompanyWorkspacePage() {
     {active === 'events' && <BusinessEventsView events={eventScenarios} selected={activeEvent} response={eventResponse} setResponse={setEventResponse} saved={savedEvent} onSelect={item => { setSelectedEvent(item.id); setEventResponse(savedResponses[item.id]?.text || '') }} onSubmit={respondToEvent} copy={copy} vi={vi}/>}
     {active === 'performance' && <PerformanceView tasks={tasks} copy={copy} vi={vi}/>}
 
-    {document && <div className="modal-backdrop" onClick={() => setDocument(null)}><article className="modal-card cw-doc-modal" onClick={event => event.stopPropagation()}><button className="modal-close" onClick={() => setDocument(null)} aria-label={copy('Close document','Đóng tài liệu')}><X size={16}/></button><span className="cw-drive-file-icon"><FileText size={20}/></span><small className="cw-modal-category">{document.type}</small><h2>{document.title}</h2><p>{document.content}</p><div className="cw-doc-meta"><span><ShieldCheck size={14}/>{copy('Internal learning document · demo data', 'Tài liệu nội bộ mô phỏng · dữ liệu mẫu')}</span><span>{document.size}</span></div><button className="button primary small" onClick={() => setDocument(null)}>{copy('Done', 'Đóng')} <Check size={14}/></button></article></div>}
-    {compose && <div className="modal-backdrop" onClick={() => setCompose(false)}><form className="modal-card cw-compose-modal" onClick={event => event.stopPropagation()} onSubmit={sendEmail}><button type="button" className="modal-close" onClick={() => setCompose(false)} aria-label={copy('Close composer','Đóng cửa sổ soạn thư')}><X size={16}/></button><div className="cw-compose-icon"><Mail size={18}/></div><div className="eyebrow">{copy('INTERNAL COMPANY INBOX', 'HỘP THƯ DOANH NGHIỆP NỘI BỘ')}</div><h2>{copy('Compose an email', 'Soạn email')}</h2><label>{copy('To', 'Người nhận')}<input type="email" required value={draft.to} onChange={event => setDraft({ ...draft, to: event.target.value })} placeholder="colleague@greenbite.demo"/></label><label>{copy('Subject', 'Tiêu đề')}<input required value={draft.subject} onChange={event => setDraft({ ...draft, subject: event.target.value })} placeholder={copy('A clear, professional subject', 'Tiêu đề rõ ràng, chuyên nghiệp')}/></label><label>{copy('Message', 'Nội dung')}<textarea required rows={6} value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} placeholder={copy('Add context, your request or update, and a clear next step…', 'Nêu bối cảnh, nội dung trao đổi và bước tiếp theo cụ thể…')}/></label><div className="cw-compose-note"><Sparkles size={14}/>{copy('A simulated colleague will reply. No external email will be sent.', 'Nhân sự mô phỏng sẽ phản hồi. Không gửi email ra ngoài.')}</div><div className="modal-actions"><button type="button" className="button quiet" onClick={() => setCompose(false)}>{copy('Cancel', 'Hủy')}</button><button className="button primary">{copy('Send in simulation', 'Gửi mô phỏng')} <Send size={14}/></button></div></form></div>}
+    {document && <Modal onClose={() => setDocument(null)} as="article" cardClassName="cw-doc-modal"><button className="modal-close" onClick={() => setDocument(null)} aria-label={copy('Close document','Đóng tài liệu')}><X size={16}/></button><span className="cw-drive-file-icon"><FileText size={20}/></span><small className="cw-modal-category">{document.type}</small><h2>{document.title}</h2><p>{document.content}</p><div className="cw-doc-meta"><span><ShieldCheck size={14}/>{copy('Internal learning document · demo data', 'Tài liệu nội bộ mô phỏng · dữ liệu mẫu')}</span><span>{document.size}</span></div><button className="button primary small" onClick={() => setDocument(null)}>{copy('Done', 'Đóng')} <Check size={14}/></button></Modal>}
+    {compose && <Modal onClose={() => setCompose(false)} as="form" cardClassName="cw-compose-modal" onSubmit={sendEmail}><button type="button" className="modal-close" onClick={() => setCompose(false)} aria-label={copy('Close composer','Đóng cửa sổ soạn thư')}><X size={16}/></button><div className="cw-compose-icon"><Mail size={18}/></div><div className="eyebrow">{copy('INTERNAL COMPANY INBOX', 'HỘP THƯ DOANH NGHIỆP NỘI BỘ')}</div><h2>{copy('Compose an email', 'Soạn email')}</h2><label>{copy('To', 'Người nhận')}<input type="email" required value={draft.to} onChange={event => setDraft({ ...draft, to: event.target.value })} placeholder="colleague@greenbite.demo"/></label><label>{copy('Subject', 'Tiêu đề')}<input required value={draft.subject} onChange={event => setDraft({ ...draft, subject: event.target.value })} placeholder={copy('A clear, professional subject', 'Tiêu đề rõ ràng, chuyên nghiệp')}/></label><label>{copy('Message', 'Nội dung')}<textarea required rows={6} value={draft.body} onChange={event => setDraft({ ...draft, body: event.target.value })} placeholder={copy('Add context, your request or update, and a clear next step…', 'Nêu bối cảnh, nội dung trao đổi và bước tiếp theo cụ thể…')}/></label><div className="cw-compose-note"><Sparkles size={14}/>{copy('A simulated colleague will reply. No external email will be sent.', 'Nhân sự mô phỏng sẽ phản hồi. Không gửi email ra ngoài.')}</div><div className="modal-actions"><button type="button" className="button quiet" onClick={() => setCompose(false)}>{copy('Cancel', 'Hủy')}</button><button className="button primary">{copy('Send in simulation', 'Gửi mô phỏng')} <Send size={14}/></button></div></Modal>}
   </div>
 }
 

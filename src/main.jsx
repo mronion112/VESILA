@@ -6,6 +6,7 @@ import { AppProvider } from './context/AppContext.jsx'
 import { brandAsset } from './theme/designConfig.js'
 import './styles.css'
 import './theme/designConfig.css'
+import './theme/polish.css'
 
 document.querySelectorAll('link[rel~="icon"]').forEach(link => {
   const size = link.getAttribute('sizes')

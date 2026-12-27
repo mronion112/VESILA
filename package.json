@@ -3,16 +3,21 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "vite", "mentor:server": "node server/index.mjs", "build": "vite build", "preview": "vite preview", "sync:mobile": "node scripts/sync-mobile.mjs" },
+  "scripts": {
+    "dev": "vite",
+    "mentor:server": "node server/index.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync:mobile": "node scripts/sync-mobile.mjs",
+    "qa:browser": "node scripts/qa-browser.mjs",
+    "qa:flows": "node scripts/qa-flows.mjs"
+  },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
+    "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
     "react-router-dom": "latest",
-    "lucide-react": "latest",
-    "recharts": "latest",
-    "framer-motion": "latest"
-  },
-  "devDependencies": {}
+    "vite": "latest"
+  }
 }

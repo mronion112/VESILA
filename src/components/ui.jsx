@@ -2,6 +2,7 @@ import React from 'react'
 import { ArrowUpRight, Check, Clock3, AlertTriangle, CircleDashed, Send, MessageSquare, Sparkles, ClipboardCheck, FileText } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
 import { brandAsset } from '../theme/designConfig.js'
+import { displayTaskStatus, formatDue } from '../utils/format.js'
 
 export function Logo({ compact = false, onDarkSurface = false }) {
   return <div className={`brand brand-image-lockup${compact ? ' compact' : ''}${onDarkSurface ? ' on-dark-surface' : ''}`} role="img" aria-label="VESILA — Virtual Enterprise Simulation Lab">
@@ -28,11 +29,8 @@ export function TaskStatusIcon({ status }) {
 }
 export function TaskRow({ task, onClick }) {
   const { language, t } = useApp()
-  const due = task.dueDays - (task.demoOffset || 0)
-  const overdue = due < 0 && !['Approved', 'Submitted', 'Revision Required'].includes(task.status)
-  const taskTitlesVi = { 'Complete Company Onboarding':'Hoàn thành hội nhập doanh nghiệp', 'Analyze GreenBite Products':'Phân tích sản phẩm GreenBite', 'Research Thailand Market':'Nghiên cứu thị trường Thái Lan', 'Identify 10 Potential B2B Partners':'Tìm 10 đối tác B2B tiềm năng', 'Prepare Business Outreach Emails':'Soạn email tiếp cận đối tác', 'Create Business Proposal':'Xây dựng đề xuất kinh doanh', 'Prepare Final Presentation':'Chuẩn bị bài trình bày cuối kỳ', 'Export Process Reflection':'Tổng kết quy trình xuất khẩu' }
-  const status = overdue ? 'Overdue' : task.status
-  const dueText = language === 'vi' ? due < 0 ? `Quá hạn ${Math.abs(due)} ngày` : due === 0 ? 'Đến hạn hôm nay' : `Còn ${due} ngày` : due < 0 ? `${Math.abs(due)}d overdue` : due === 0 ? 'Due today' : `Due in ${due}d`
-  return <button className="task-row" onClick={onClick}><span className="task-leading"><TaskStatusIcon status={status}/></span><span className="task-main"><span className="task-name">{language === 'vi' ? taskTitlesVi[task.title] || task.title : task.title}</span><span className="task-meta">{task.id} <i>·</i> {dueText}</span></span><Badge tone={status.toLowerCase().replaceAll(' ', '-')}>{t(status)}</Badge><ArrowUpRight size={15} className="row-arrow"/></button>
+  const offset = task.demoOffset || 0
+  const status = displayTaskStatus(task, offset)
+  return <button className="task-row" onClick={onClick}><span className="task-leading"><TaskStatusIcon status={status}/></span><span className="task-main"><span className="task-name">{t(task.title)}</span><span className="task-meta">{task.id} <i>·</i> {formatDue(task, offset, language)}</span></span><Badge tone={status.toLowerCase().replaceAll(' ', '-')}>{t(status)}</Badge><ArrowUpRight size={15} className="row-arrow"/></button>
 }
 export function ActivityIcon({ type }) { const Icon = type === 'send' ? Send : type === 'message' ? MessageSquare : type === 'sparkles' ? Sparkles : ClipboardCheck; return <span className={`activity-icon ${type || ''}`}><Icon size={14}/></span> }
